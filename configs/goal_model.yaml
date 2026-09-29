@@ -1,5 +1,26 @@
-# Research settings only; not official case facts or an approved policy.
-model_version: unimplemented
-funding_success_target: 0.99  # Provisional; compare with 0.975 and 0.995.
-capital_market_assumptions: null  # Source and review before simulation.
-discount_curve: null  # No flat rate is approved as the production liability curve.
+# SYNTHETIC EXAMPLE ONLY. No return, allocation, or discount input is approved.
+configuration_id: synthetic_gaussian_v1_example
+assumptions_status: synthetic_example
+simulation:
+  model_version: gaussian_v1
+  seed: 2027
+  paths: 1000
+  start_year: 2027
+  evaluation_year: 2033
+  horizon_years: 6
+  rebalance_convention: annual_beginning_of_year
+asset_classes:
+  - name: growth_equity
+    expected_annual_return: 0.06
+    annual_volatility: 0.18
+  - name: treasury_or_protective_assets
+    expected_annual_return: 0.025
+    annual_volatility: 0.04
+correlation_matrix:
+  - [1.0, 0.1]
+  - [0.1, 1.0]
+candidate_weights:
+  growth_equity: '0.6'
+  treasury_or_protective_assets: '0.4'
+liability_discount_rate: '0.04' # Analytical reserve proxy only.
+funding_success_target: '0.99' # Provisional research target, not approval.

@@ -1,30 +1,68 @@
-"""Future Goal Engine result shapes; no simulation implementation is implied."""
+"""V1 simulation metadata and auditable aggregate result contracts."""
 
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class SimulationConfig(BaseModel):
-    """Reproducibility metadata for a future stochastic run."""
+    """V1 simulation clock and reproducibility settings."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     seed: int
     paths: int = Field(gt=0)
     horizon_years: int = Field(gt=0)
-    model_version: str = Field(min_length=1)
+    start_year: int
+    evaluation_year: int
+    model_version: Literal["gaussian_v1"]
+    rebalance_convention: Literal["annual_beginning_of_year"]
+
+    @model_validator(mode="after")
+    def validate_horizon(self) -> "SimulationConfig":
+        if self.evaluation_year - self.start_year != self.horizon_years:
+            raise ValueError("horizon_years must equal evaluation_year minus start_year")
+        return self
+
+
+class DistributionSummary(BaseModel):
+    """Dollar outcomes summarized from paths; values remain unrounded internally."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
+
+    mean: float
+    median: float
+    q05: float
+    q10: float
+    q25: float
+    q50: float
+    q75: float
+    q90: float
+    q95: float
 
 
 class GoalEngineResult(BaseModel):
-    """Future policy output contract, populated only by a validated model."""
+    """Conditional 2033 V1 outcome summary, never a policy authorization."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 
     as_of: date
-    model_version: str
+    model_version: Literal["gaussian_v1"]
+    paths: int = Field(gt=0)
+    seed: int
+    configuration_id: str
+    configuration_sha256: str
+    case_sha256: str
+    numpy_version: str
+    assumptions_status: Literal["synthetic_example", "user_supplied_unapproved"]
+    asset_weights: tuple[tuple[str, Decimal], ...]
     funding_success_target: Decimal
-    estimated_funding_probability: Decimal
-    growth_risk_budget: Decimal
+    operating_funding_success_rate: float = Field(ge=0, le=1)
+    operating_reserve_requirement: Decimal
+    wealth_2033: DistributionSummary
+    surplus: DistributionSummary
+    probability_surplus_positive: float = Field(ge=0, le=1)
+    probability_operating_reserve_fundable: float = Field(ge=0, le=1)
     limitations: tuple[str, ...]
