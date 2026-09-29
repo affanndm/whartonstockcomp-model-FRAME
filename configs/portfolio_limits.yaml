@@ -1,0 +1,6 @@
+# Human-reviewed policy limits will be added after Goal Engine analysis.
+policy_version: unapproved
+growth_risk_budget: null
+single_name_limit: null
+sector_limit: null
+theme_limit: null

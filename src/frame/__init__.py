@@ -1,0 +1,1 @@
+"""FRAME investment research foundation."""

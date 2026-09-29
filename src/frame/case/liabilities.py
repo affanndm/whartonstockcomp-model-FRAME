@@ -1,0 +1,116 @@
+"""Deterministic liability present value with explicit January 1 timing."""
+
+from datetime import date
+from decimal import Decimal
+from typing import Protocol
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from frame.case.models import DatedCashFlow
+
+
+class DiscountCurve(Protocol):
+    """Minimal curve contract for annual periods; future curves need reviewed conventions."""
+
+    @property
+    def reference(self) -> str: ...
+
+    def discount_factor(self, years: int) -> Decimal: ...
+
+
+class FlatDiscountCurve(BaseModel):
+    """Illustrative annual-effective flat rate, not an approved reserve curve."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    annual_rate: Decimal = Field(gt=Decimal("-1"))
+
+    @model_validator(mode="after")
+    def validate_rate(self) -> "FlatDiscountCurve":
+        if not self.annual_rate.is_finite():
+            raise ValueError("discount rate must be finite")
+        return self
+
+    @property
+    def reference(self) -> str:
+        return f"illustrative annual-effective flat rate {self.annual_rate}"
+
+    def discount_factor(self, years: int) -> Decimal:
+        if years < 0:
+            raise ValueError("discount periods cannot be negative")
+        return Decimal(1) / (Decimal(1) + self.annual_rate) ** years
+
+
+class LiabilitySchedule(BaseModel):
+    """Ordered mandatory payments represented as negative cash flows."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    cash_flows: tuple[DatedCashFlow, ...]
+
+    @model_validator(mode="after")
+    def validate_schedule(self) -> "LiabilitySchedule":
+        if any(flow.category != "operating_payment" for flow in self.cash_flows):
+            raise ValueError("liability schedule accepts operating payments only")
+        dates = [flow.date for flow in self.cash_flows]
+        if dates != sorted(set(dates)):
+            raise ValueError("liability dates must be unique and increasing")
+        return self
+
+
+class CashFlowPV(BaseModel):
+    """Positive magnitude of one remaining operating payment and its PV."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    due_date: date
+    nominal_amount: Decimal
+    years_to_payment: int
+    present_value: Decimal
+
+
+class LiabilityValuationResult(BaseModel):
+    """Auditable baseline PV and every included payment."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    valuation_date: date
+    curve_reference: str
+    per_cash_flow: tuple[CashFlowPV, ...]
+    total_pv: Decimal
+
+
+def discount_cash_flow(flow: DatedCashFlow, valuation_date: date, curve: DiscountCurve) -> Decimal:
+    """Discount a signed future January 1 cash flow; due-now flows are undiscounted."""
+    _validate_valuation_date(valuation_date)
+    if flow.date < valuation_date:
+        raise ValueError("cannot discount a past cash flow")
+    return flow.amount * curve.discount_factor(flow.date.year - valuation_date.year)
+
+
+def value_liabilities(
+    schedule: LiabilitySchedule, valuation_date: date, curve: DiscountCurve
+) -> LiabilityValuationResult:
+    """Value all payments due on or after valuation date, before due-day payment."""
+    _validate_valuation_date(valuation_date)
+    values = tuple(
+        CashFlowPV(
+            due_date=flow.date,
+            nominal_amount=-flow.amount,
+            years_to_payment=flow.date.year - valuation_date.year,
+            present_value=-discount_cash_flow(flow, valuation_date, curve),
+        )
+        for flow in schedule.cash_flows
+        if flow.date >= valuation_date
+    )
+    return LiabilityValuationResult(
+        valuation_date=valuation_date,
+        curve_reference=curve.reference,
+        per_cash_flow=values,
+        total_pv=sum((item.present_value for item in values), Decimal(0)),
+    )
+
+
+def _validate_valuation_date(valuation_date: date) -> None:
+    if valuation_date.month != 1 or valuation_date.day != 1:
+        raise ValueError("foundation valuation dates must be January 1")

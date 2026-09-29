@@ -1,0 +1,27 @@
+# Official competition facts. Change only after source verification and human review.
+long_term:
+  year_zero: 2027
+  sponsor_year: 2031
+  residency_year: 2033
+  operating_payments_inflation_adjusted: false
+  outside_funding_for_operations_allowed: false
+  protect_operations_before_facility: true
+  facility_contribution_required: false
+  contributions:
+    - {date: 2027-01-01, amount: '300000', category: contribution, timing: beginning_of_year, description: Initial contribution}
+    - {date: 2028-01-01, amount: '150000', category: contribution, timing: beginning_of_year, description: Second contribution}
+  operating_obligations:
+    - {date: 2033-01-01, amount: '-50000', category: operating_payment, timing: beginning_of_year, description: Operating payment 1}
+    - {date: 2034-01-01, amount: '-50000', category: operating_payment, timing: beginning_of_year, description: Operating payment 2}
+    - {date: 2035-01-01, amount: '-50000', category: operating_payment, timing: beginning_of_year, description: Operating payment 3}
+    - {date: 2036-01-01, amount: '-50000', category: operating_payment, timing: beginning_of_year, description: Operating payment 4}
+    - {date: 2037-01-01, amount: '-50000', category: operating_payment, timing: beginning_of_year, description: Operating payment 5}
+    - {date: 2038-01-01, amount: '-50000', category: operating_payment, timing: beginning_of_year, description: Operating payment 6}
+    - {date: 2039-01-01, amount: '-50000', category: operating_payment, timing: beginning_of_year, description: Operating payment 7}
+    - {date: 2040-01-01, amount: '-50000', category: operating_payment, timing: beginning_of_year, description: Operating payment 8}
+    - {date: 2041-01-01, amount: '-50000', category: operating_payment, timing: beginning_of_year, description: Operating payment 9}
+    - {date: 2042-01-01, amount: '-50000', category: operating_payment, timing: beginning_of_year, description: Operating payment 10}
+wins:
+  starting_cash: '300000'
+  receives_2028_contribution: false
+  separate_from_long_term: true

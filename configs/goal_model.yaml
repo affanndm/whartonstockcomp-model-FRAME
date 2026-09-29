@@ -1,0 +1,5 @@
+# Research settings only; not official case facts or an approved policy.
+model_version: unimplemented
+funding_success_target: 0.99  # Provisional; compare with 0.975 and 0.995.
+capital_market_assumptions: null  # Source and review before simulation.
+discount_curve: null  # No flat rate is approved as the production liability curve.

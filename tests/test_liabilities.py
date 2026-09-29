@@ -1,0 +1,81 @@
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from pydantic import ValidationError
+
+from frame.case.liabilities import (
+    FlatDiscountCurve,
+    LiabilitySchedule,
+    discount_cash_flow,
+    value_liabilities,
+)
+from frame.case.models import CaseConfiguration, DatedCashFlow
+
+
+def schedule_from_case(case_configuration: CaseConfiguration) -> LiabilitySchedule:
+    return LiabilitySchedule(cash_flows=case_configuration.long_term.operating_obligations)
+
+
+def test_zero_rate_equals_nominal_remaining(case_configuration: CaseConfiguration) -> None:
+    schedule = schedule_from_case(case_configuration)
+    curve = FlatDiscountCurve(annual_rate=Decimal(0))
+    assert value_liabilities(schedule, date(2027, 1, 1), curve).total_pv == Decimal("500000")
+    assert value_liabilities(schedule, date(2033, 1, 1), curve).total_pv == Decimal("500000")
+    assert value_liabilities(schedule, date(2034, 1, 1), curve).total_pv == Decimal("450000")
+    assert value_liabilities(schedule, date(2043, 1, 1), curve).total_pv == 0
+
+
+def test_rate_increase_lowers_positive_liability_pv(
+    case_configuration: CaseConfiguration,
+) -> None:
+    schedule = schedule_from_case(case_configuration)
+    low = value_liabilities(
+        schedule, date(2027, 1, 1), FlatDiscountCurve(annual_rate=Decimal("0.02"))
+    )
+    high = value_liabilities(
+        schedule, date(2027, 1, 1), FlatDiscountCurve(annual_rate=Decimal("0.06"))
+    )
+    assert Decimal(0) < high.total_pv < low.total_pv < Decimal("500000")
+    assert len(high.per_cash_flow) == 10
+    assert high.per_cash_flow[0].years_to_payment == 6
+    assert high.per_cash_flow[-1].years_to_payment == 15
+
+
+def test_four_percent_case_pv_regression(case_configuration: CaseConfiguration) -> None:
+    result = value_liabilities(
+        schedule_from_case(case_configuration),
+        date(2027, 1, 1),
+        FlatDiscountCurve(annual_rate=Decimal("0.04")),
+    )
+    assert result.total_pv.quantize(Decimal("0.01")) == Decimal("333328.26")
+
+
+def test_single_cash_flow_uses_annual_effective_beginning_of_year_timing() -> None:
+    flow = DatedCashFlow(
+        date=date(2033, 1, 1),
+        amount=Decimal("-50000"),
+        category="operating_payment",
+        timing="beginning_of_year",
+    )
+    curve = FlatDiscountCurve(annual_rate=Decimal("0.25"))
+    assert discount_cash_flow(flow, date(2032, 1, 1), curve) == Decimal("-40000")
+    assert discount_cash_flow(flow, date(2033, 1, 1), curve) == Decimal("-50000")
+    with pytest.raises(ValueError, match="past"):
+        discount_cash_flow(flow, date(2034, 1, 1), curve)
+
+
+def test_invalid_rate_or_valuation_date_fails(case_configuration: CaseConfiguration) -> None:
+    with pytest.raises(ValidationError):
+        FlatDiscountCurve(annual_rate=Decimal("-1"))
+    with pytest.raises(ValueError, match="January 1"):
+        value_liabilities(
+            schedule_from_case(case_configuration),
+            date(2027, 12, 31),
+            FlatDiscountCurve(annual_rate=Decimal(0)),
+        )
+
+
+def test_schedule_rejects_wrong_category(case_configuration: CaseConfiguration) -> None:
+    with pytest.raises(ValidationError):
+        LiabilitySchedule(cash_flows=case_configuration.long_term.contributions)

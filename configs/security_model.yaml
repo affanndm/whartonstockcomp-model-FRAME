@@ -1,0 +1,5 @@
+# Future research settings. No factor weights or security universe are adopted.
+model_version: unimplemented
+eligible_universe: null
+factor_weights: null
+missing_data_policy: null
