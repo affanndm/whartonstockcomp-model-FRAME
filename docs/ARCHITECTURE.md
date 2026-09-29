@@ -12,7 +12,7 @@ One repository contains the case, Goal Engine, Security Engine, portfolio checks
 
 `CASE → MODEL 1 → RISK BUDGET → MODEL 2 → PORTFOLIO CONSTRUCTION → RISK CHECK → WInS → DECISION LOG / DELIVERABLE EVIDENCE`.
 
-`src/frame/case` owns cash-flow truth and deterministic liability calculations. `goal_engine` will own asset-class scenarios and policy results. `security_engine` will own point-in-time security research. `portfolio` will compare proposed holdings with the authorized risk budget. `wins` will represent competition implementation and must not import or mutate long-term cash flows. `data` owns provenance contracts. Reports consume immutable result snapshots. Models run separately; no shared mutable hidden state, global portfolio, or implicit latest-file dependency is permitted.
+`src/frame/case` owns cash-flow truth, deterministic liability calculations, and 2033 operating reconciliation. `goal_engine` owns the V1 asset-class simulator and will later own policy research. Its simulation calls the case reconciliation rather than repeating reserve arithmetic. `security_engine` will own point-in-time security research. `portfolio` will compare proposed holdings with the authorized risk budget. `wins` will represent competition implementation and must not import or mutate long-term cash flows. `data` owns provenance contracts. Reports consume immutable result snapshots. Models run separately; no shared mutable hidden state, global portfolio, or implicit latest-file dependency is permitted.
 
 Future output contracts should be versioned, timestamped, and carry config/data hashes and method identifiers. Examples, only after producers exist: `outputs/goal_engine/latest_policy.json`, `outputs/security_engine/latest_screen.parquet`, `outputs/portfolio/candidate_portfolio.json`. The policy should report its funding threshold, tested assumptions, growth-risk bounds, and limitations. A screen should report security identifiers, as-of dates, feature provenance, scores, missingness, and research status. A candidate portfolio should report weights, risk measures, constraint results, and human approval status. `latest` is a convenience pointer, never the sole evidence copy.
 
@@ -38,4 +38,4 @@ Reviewers can trace a proposed holding from case and policy through research, po
 
 ## Implementation status
 
-Case contracts and deterministic primitives are implemented. Later engines have boundary types and documentation only. No fabricated outputs are generated.
+Case contracts, deterministic primitives, and the 2033 reconciliation are implemented. The Goal Engine V1 simulator produces conditional research results with synthetic checked-in inputs; it does not authorize policy. Security research, portfolio construction, and WInS implementation retain boundary types/documentation only. No fabricated market data or trade outputs are generated.

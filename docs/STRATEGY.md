@@ -36,4 +36,4 @@ If an implementation is materially riskier than Model 1 assumed, reduce or diver
 
 ## Implementation status
 
-Strategy boundaries are documented. Only deterministic timeline, present value, and funded-ratio primitives exist; no allocation recommendation exists.
+Strategy boundaries, deterministic 2033 reconciliation, and a conditional Gaussian V1 simulator exist. The checked-in allocation and returns are synthetic examples; no allocation or reserve recommendation exists.

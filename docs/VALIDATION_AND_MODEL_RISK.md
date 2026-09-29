@@ -16,6 +16,8 @@ Models answer conditional questions. Multiple assumptions and methods are needed
 | Goal Engine | Volatility estimation, correlation instability | Alternative estimates and stress across changing dependence |
 | Goal Engine | Tail risk, regime change, distribution choice | Gaussian baseline compared with heavy-tail exploration, block bootstrap, and deterministic stresses |
 | Goal Engine | Limited history | Report sample limits and parameter uncertainty; do not claim a scenario frequency is a guarantee |
+| Goal Engine V1 | Gaussian simple returns can fall below −100% on held assets | Stop the run with an explicit error; do not silently clip or resample; examine alternative return models in later phases |
+| Goal Engine V1 | 2033 PV coverage mistaken for ten-year payment success | Label the output as conditional 2033 reserve-proxy coverage; validate actual reserve implementation later |
 | Security Engine | Overfitting and factor decay | Transparent primary model, simple baseline, robustness and out-of-sample evaluation |
 | Security Engine | Look-ahead bias and data leakage | Point-in-time availability rules and chronological walk-forward validation |
 | Security Engine | Survivorship bias and sector effects | Historical universe awareness and sector-aware diagnostics |
@@ -45,4 +47,4 @@ A model is worth adding only if it improves a real client or investment decision
 
 ## Implementation status
 
-Deterministic regression tests are present. Statistical validation and the full risk register will expand with each later model version.
+Deterministic accounting and V1 mechanics have regression tests for timing, conservation, seed reproducibility, covariance validity, singular correlation, and manual zero-volatility cases. Statistical calibration, convergence diagnostics, parameter sensitivity, and independent method comparison remain to be completed before policy use.

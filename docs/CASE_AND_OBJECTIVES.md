@@ -45,4 +45,4 @@ Every allocation must first protect operations. A facility contribution is consi
 
 ## Implementation status
 
-The dated facts, exact-case validation, nominal totals, and WInS separation are implemented. Reserve sizing, facility ranges, and success probabilities are future work.
+The dated facts, exact-case validation, nominal totals, WInS separation, and deterministic 2033 pre/post-payment reconciliation are implemented. The flat-rate reserve proxy and V1 conditional PV coverage do not establish a reserve policy, a facility amount, or the probability of making every payment through 2042.
