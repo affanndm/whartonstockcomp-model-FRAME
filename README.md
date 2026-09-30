@@ -1,4 +1,4 @@
-# FRAME: liability-first investment research foundation
+# FRAME: Liability first investment research foundation
 
 This repository supports Laura Gao's 2027–2042 competition case and the FRAME strategy: **Fund the Floor, Risk only Surplus Capital, Allocate using Evidence, Model and Monitor Uncertainty, Evolve toward 2033**. The mandatory $500,000 nominal operating commitment governs the risk budget; the 2033 facility contribution is optional and has no preset amount. WInS is a separate $300,000 virtual account.
 
