@@ -1,3 +1,9 @@
+"""Verify generic candidate weights are valid and immutable after checking.
+
+These weights are a software primitive, not an authorized FRAME allocation.
+The V1 configuration enforces a stricter exact-sum rule separately.
+"""
+
 from decimal import Decimal
 
 import pytest
@@ -24,6 +30,8 @@ def test_invalid_weights_fail(weights: dict[str, Decimal]) -> None:
 
 
 def test_validated_weights_cannot_be_mutated() -> None:
+    # A frozen dataclass alone would still expose a mutable nested dictionary.
+    # The caller's later mutation must not alter the validated allocation.
     source = {"core": Decimal("1")}
     weights = PortfolioWeights(weights=source)
     source["core"] = Decimal("0.5")

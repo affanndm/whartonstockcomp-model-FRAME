@@ -1,4 +1,8 @@
-"""January 1, 2033 operating accounting before and after the first payment."""
+"""Reconcile the January 1, 2033 operating reserve across the first payment.
+
+Both sides use the same instant and curve. Potential surplus is an accounting
+residual after the modeled reserve, not Laura's eventual facility contribution.
+"""
 
 from dataclasses import dataclass
 from datetime import date
@@ -10,13 +14,15 @@ from frame.case.models import ClientCase
 
 @dataclass(frozen=True)
 class OperatingReconciliation2033:
-    """Flat-curve reserve proxy and potential surplus, never a facility decision."""
+    """Two views of one reserve requirement, before and after the $50k bill."""
 
+    # Pre-payment wealth must cover the immediate bill plus nine future bills.
     portfolio_before_payment: Decimal
     immediate_operating_payment: Decimal
     pre_payment_liability_pv: Decimal
     pre_payment_reserve: Decimal
     pre_payment_surplus: Decimal
+    # Post-payment wealth may be negative if even the immediate bill is unpaid.
     portfolio_after_payment: Decimal
     remaining_liability_pv: Decimal
     post_payment_reserve: Decimal
@@ -27,6 +33,7 @@ class OperatingReconciliation2033:
 
     @property
     def reserve_fundable(self) -> bool:
+        """Whether wealth covers the modeled PV proxy at 2033, not 2042 success."""
         return self.portfolio_before_payment >= self.pre_payment_reserve
 
 
@@ -50,6 +57,8 @@ def reconcile_operating_2033(
     if len(due_now) != 1 or due_now[0].years_to_payment != 0:
         raise ValueError("expected exactly one undiscounted 2033 operating payment")
     immediate_payment = due_now[0].nominal_amount
+    # The after-payment schedule deliberately drops only flows due now; the
+    # remaining nine bills retain their January 1, 2033 valuation basis.
     after = value_liabilities(
         LiabilitySchedule(
             cash_flows=tuple(
@@ -62,6 +71,8 @@ def reconcile_operating_2033(
     # Negative post-payment wealth is an explicit unpaid shortfall. It is not
     # permission to borrow, and max(0, ...) prevents a negative "surplus".
     post_wealth = portfolio_before_payment - immediate_payment
+    # P + PV(future) equals the pre-payment reserve; subtracting P from both
+    # wealth and reserve leaves the same potential surplus on either view.
     return OperatingReconciliation2033(
         portfolio_before_payment=portfolio_before_payment,
         immediate_operating_payment=immediate_payment,

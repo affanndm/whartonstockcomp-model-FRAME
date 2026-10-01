@@ -1,4 +1,9 @@
-"""Illustrate the 2033 operating reserve proxy before and after first payment."""
+"""Display both January 1, 2033 views of one operating reserve proxy.
+
+Inputs are an illustrative portfolio value and flat discount rate. The CLI
+does not calculate or recommend a facility contribution; it displays the
+deterministic reconciliation produced by the case package.
+"""
 
 import argparse
 from decimal import Decimal, InvalidOperation
@@ -12,12 +17,14 @@ DEFAULT_CASE = Path(__file__).resolve().parents[1] / "configs" / "case.yaml"
 
 
 def main() -> None:
+    """Show wealth, immediate bill, remaining PV, and potential surplus."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", type=Path, default=DEFAULT_CASE)
     parser.add_argument("--portfolio-value", required=True)
     parser.add_argument("--discount-rate", required=True)
     args = parser.parse_args()
     try:
+        # Decimal retains the caller's money/rate text without a float roundtrip.
         wealth = Decimal(args.portfolio_value)
         curve = FlatDiscountCurve(annual_rate=Decimal(args.discount_rate))
         result = reconcile_operating_2033(load_case(args.case).long_term, wealth, curve)
@@ -38,6 +45,8 @@ def main() -> None:
     print(f"Portfolio after payment:              ${result.portfolio_after_payment:,.2f}")
     print(f"Post-payment reserve proxy:           ${result.post_payment_reserve:,.2f}")
     print(f"Post-payment potential surplus:       ${result.post_payment_surplus:,.2f}")
+    # A negative accounting balance is reported as an unpaid shortfall, not
+    # silently treated as an available loan or a negative facility amount.
     if result.portfolio_after_payment < 0:
         print(
             "UNFUNDED first-payment shortfall: "

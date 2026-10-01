@@ -1,4 +1,9 @@
-"""Typed, exact competition facts. Changes require human review."""
+"""Typed competition facts and the boundary between two separate accounts.
+
+ClientCase contains only Laura's 2027-2042 planning flows. WinsCase contains
+competition virtual cash, so WInS performance cannot enter the Goal Engine by
+being mistaken for a contribution. Changes to official facts require review.
+"""
 
 from datetime import date
 from decimal import Decimal
@@ -15,11 +20,13 @@ class DatedCashFlow(BaseModel):
     date: date
     amount: Decimal
     category: Literal["contribution", "operating_payment"]
-    timing: Literal["beginning_of_year"]
+    timing: Literal["beginning_of_year"]  # Reject a silent year-end reinterpretation.
     description: str = ""
 
     @model_validator(mode="after")
     def validate_cash_flow(self) -> "DatedCashFlow":
+        # Category and sign must agree, so liability PV can take the positive
+        # magnitude of a mandatory outflow without guessing what amount means.
         if self.date.month != 1 or self.date.day != 1:
             raise ValueError("beginning-of-year cash flows must be dated January 1")
         if not self.amount.is_finite():
@@ -42,7 +49,7 @@ class ClientCase(BaseModel):
     operating_payments_inflation_adjusted: Literal[False]
     outside_funding_for_operations_allowed: Literal[False]
     protect_operations_before_facility: Literal[True]
-    facility_contribution_required: Literal[False]
+    facility_contribution_required: Literal[False]  # No invented facility target.
     contributions: tuple[DatedCashFlow, ...]
     operating_obligations: tuple[DatedCashFlow, ...]
 
@@ -64,6 +71,8 @@ class ClientCase(BaseModel):
         expected_obligations = tuple(
             (date(year, 1, 1), Decimal("-50000")) for year in range(2033, 2043)
         )
+        # Tuple comparison checks both membership and order: no missed,
+        # duplicated, or shifted annual payment can pass validation.
         actual_obligations = tuple((flow.date, flow.amount) for flow in self.operating_obligations)
         if actual_obligations != expected_obligations or any(
             flow.category != "operating_payment" for flow in self.operating_obligations

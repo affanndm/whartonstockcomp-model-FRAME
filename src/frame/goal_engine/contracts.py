@@ -1,4 +1,8 @@
-"""V1 simulation metadata and auditable aggregate result contracts."""
+"""V1 run settings and result shapes shared by simulation and CLI consumers.
+
+These types describe conditional research output, not a client policy. They
+carry the seed and input hashes needed to reproduce an interpretation later.
+"""
 
 from datetime import date
 from decimal import Decimal
@@ -35,6 +39,8 @@ class DistributionSummary(BaseModel):
 
     mean: float
     median: float  # Kept beside q50 for readers of either result vocabulary.
+    # Quantiles are lower-tail through upper-tail outcomes, not confidence
+    # intervals for the estimated mean or promises about future wealth.
     q05: float
     q10: float
     q25: float
@@ -54,6 +60,7 @@ class GoalEngineResult(BaseModel):
     paths: int = Field(gt=0)
     seed: int
     configuration_id: str
+    # Hashes identify the actual parsed inputs, beyond a human-friendly name.
     configuration_sha256: str
     case_sha256: str
     numpy_version: str
@@ -63,6 +70,7 @@ class GoalEngineResult(BaseModel):
     # This is 2033 reserve-proxy coverage, not realized success through 2042.
     operating_funding_success_rate: float = Field(ge=0, le=1)
     operating_reserve_requirement: Decimal
+    # Wealth is before the first payment; surplus is after modeled protection.
     wealth_2033: DistributionSummary
     surplus: DistributionSummary
     probability_surplus_positive: float = Field(ge=0, le=1)

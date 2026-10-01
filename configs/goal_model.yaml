@@ -1,7 +1,9 @@
-# SYNTHETIC EXAMPLE ONLY. No return, allocation, or discount input is approved.
+# SYNTHETIC EXAMPLE ONLY. This is research input, separate from case.yaml.
+# No return, allocation, or discount input below is approved policy.
 configuration_id: synthetic_gaussian_v1_example
 assumptions_status: synthetic_example
 simulation:
+  # Six annual returns are drawn for 2027-2032; 2033 is evaluated before payment.
   model_version: gaussian_v1
   seed: 2027
   paths: 1000
@@ -10,6 +12,7 @@ simulation:
   horizon_years: 6
   rebalance_convention: annual_beginning_of_year
 asset_classes:
+  # Annual simple-return mean and standard deviation are examples, not forecasts.
   - name: growth_equity
     expected_annual_return: 0.06
     annual_volatility: 0.18
@@ -17,9 +20,11 @@ asset_classes:
     expected_annual_return: 0.025
     annual_volatility: 0.04
 correlation_matrix:
+  # Row/column order must match asset_classes. Diagonal 1; off-diagonal correlation.
   - [1.0, 0.1]
   - [0.1, 1.0]
 candidate_weights:
+  # Fixed beginning-of-year rebalancing targets; these are not a recommendation.
   growth_equity: '0.6'
   treasury_or_protective_assets: '0.4'
 liability_discount_rate: '0.04' # Analytical reserve proxy only.

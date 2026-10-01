@@ -1,3 +1,10 @@
+"""Check Goal Engine V1's clock, accounting, random draws, and guardrails.
+
+Tiny deterministic cases have manually calculable 2033 wealth. Seed and
+matrix checks address simulation mechanics only; no test approves the
+synthetic market assumptions or a client allocation.
+"""
+
 from copy import deepcopy
 from decimal import Decimal
 from pathlib import Path
@@ -20,10 +27,12 @@ GOAL_CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs" / "goal_model
 
 @pytest.fixture
 def goal_config() -> GoalModelConfig:
+    """Load the explicitly synthetic example used for software checks."""
     return load_goal_model(GOAL_CONFIG_PATH)
 
 
 def changed(config: GoalModelConfig, **updates: object) -> GoalModelConfig:
+    """Revalidate a modified config, including rejection of unknown inputs."""
     document = deepcopy(config.model_dump())
     document.update(updates)
     return GoalModelConfig.model_validate(document)
@@ -32,6 +41,7 @@ def changed(config: GoalModelConfig, **updates: object) -> GoalModelConfig:
 def one_asset_config(
     config: GoalModelConfig, annual_return: float, paths: int = 3
 ) -> GoalModelConfig:
+    """Make a zero-volatility fixture with a manually knowable return path."""
     simulation = config.simulation.model_dump()
     simulation["paths"] = paths
     return changed(
@@ -53,6 +63,8 @@ def one_asset_config(
 def test_seed_and_path_count(
     case_configuration: CaseConfiguration, goal_config: GoalModelConfig
 ) -> None:
+    # Repeating the same seed/config must reproduce both summaries and raw
+    # terminal paths; changing the seed should alter at least one path.
     first = run_goal_engine(case_configuration.long_term, goal_config)
     repeated = run_goal_engine(case_configuration.long_term, goal_config)
     other_seed_data = goal_config.simulation.model_dump()
@@ -77,6 +89,8 @@ def test_seed_and_path_count(
 def test_zero_return_zero_volatility_reconciles_manually(
     case_configuration: CaseConfiguration, goal_config: GoalModelConfig
 ) -> None:
+    # No market movement: $300k + $150k = $450k before the first 2033 bill.
+    # With a 0% reserve curve, ten $50k bills still require $500k.
     config = one_asset_config(goal_config, 0)
     run = run_goal_engine(case_configuration.long_term, config)
     assert [record.scheduled_cash_flow for record in run.paths.years] == [
@@ -97,6 +111,8 @@ def test_zero_return_zero_volatility_reconciles_manually(
 def test_2028_contribution_occurs_once_before_2028_return(
     case_configuration: CaseConfiguration, goal_config: GoalModelConfig
 ) -> None:
+    # The first deposit compounds six times; the second compounds five times.
+    # This equation detects either late deposit timing or a duplicate deposit.
     run = run_goal_engine(case_configuration.long_term, one_asset_config(goal_config, 0.1))
     expected = 300000 * 1.1**6 + 150000 * 1.1**5
     assert run.result.wealth_2033.median == pytest.approx(expected)
@@ -108,6 +124,8 @@ def test_2028_contribution_occurs_once_before_2028_return(
 def test_portfolio_accounting_conserves_value(
     case_configuration: CaseConfiguration, goal_config: GoalModelConfig
 ) -> None:
+    # Rebalancing only redistributes wealth. The return update then acts on
+    # each class holding, with no hidden cash account or extra contribution.
     run = run_goal_engine(case_configuration.long_term, goal_config)
     for record in run.paths.years:
         np.testing.assert_allclose(
@@ -128,6 +146,8 @@ def test_2033_evaluation_calls_deterministic_reconciliation(
     goal_config: GoalModelConfig,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Intercept the production boundary: each terminal path must use the
+    # single deterministic 2033 accounting function, not copied PV math.
     original = simulation_module.reconcile_operating_2033
     calls: list[Decimal] = []
 
@@ -145,6 +165,8 @@ def test_2033_evaluation_calls_deterministic_reconciliation(
 def test_identical_returns_make_rebalance_economically_neutral(
     case_configuration: CaseConfiguration, goal_config: GoalModelConfig
 ) -> None:
+    # Perfectly correlated equal-return assets all earn the same factor, so
+    # changing their target mix cannot change total path wealth.
     config = changed(
         goal_config,
         asset_classes=[
@@ -185,6 +207,8 @@ def test_non_psd_three_asset_matrix_fails() -> None:
 
 
 def test_tiny_psd_roundoff_is_explicitly_tolerated() -> None:
+    # This slight off-diagonal excess is within the documented numeric guard,
+    # unlike a materially impossible correlation matrix.
     matrix = ((1.0, 1.0 + 5e-13), (1.0 + 5e-13, 1.0))
     validated = validate_correlation_matrix(matrix, 2)
     assert validated.shape == (2, 2)
@@ -210,6 +234,8 @@ def test_additional_asset_class_needs_no_engine_change(
 def test_gaussian_loss_below_minus_100_percent_aborts(
     case_configuration: CaseConfiguration, goal_config: GoalModelConfig
 ) -> None:
+    # A very wide normal draw can imply less than -100% simple return. V1
+    # exposes that model failure instead of truncating unfavorable tails.
     config = changed(
         goal_config,
         asset_classes=[
@@ -240,6 +266,8 @@ def test_zero_weight_extreme_return_does_not_abort_unheld_asset(
 
 
 def test_invalid_weights_volatility_and_wins_pnl_fail(goal_config: GoalModelConfig) -> None:
+    # The config contract rejects missing/overfull weights, negative risk, and
+    # a WInS P&L field that could contaminate long-term path results.
     with pytest.raises((ValidationError, ValueError)):
         changed(goal_config, candidate_weights={"growth_equity": Decimal(1)})
     with pytest.raises((ValidationError, ValueError)):
@@ -269,6 +297,8 @@ def test_invalid_weights_volatility_and_wins_pnl_fail(goal_config: GoalModelConf
 def test_results_are_finite_ordered_and_probabilities_bounded(
     case_configuration: CaseConfiguration, goal_config: GoalModelConfig
 ) -> None:
+    # Summary statistics must remain mathematically ordered and finite; this
+    # is a numerical sanity check, not financial validation of the assumptions.
     run = run_goal_engine(case_configuration.long_term, goal_config)
     for distribution in (run.result.wealth_2033, run.result.surplus):
         values = [

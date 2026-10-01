@@ -1,4 +1,9 @@
-"""Transparent V1 annual Gaussian asset-class simulation through January 2033."""
+"""Simulate annual asset-class holdings through the pre-payment 2033 instant.
+
+This is a conditional Gaussian mechanics baseline. The canonical case supplies
+cash flows, configured moments supply research returns, and the deterministic
+2033 function supplies reserve accounting. Nothing here selects a policy.
+"""
 
 import hashlib
 import json
@@ -23,7 +28,11 @@ BoolArray = NDArray[np.bool_]
 
 @dataclass(frozen=True)
 class AnnualPathRecord:
-    """Audit trail for one calendar year across all paths, before next January 1."""
+    """One year's audit trail: flow, rebalanced holdings, return, end holdings.
+
+    Every array's first axis is path. Asset arrays' second axis follows the
+    configuration's asset-class order. The flow is common across all paths.
+    """
 
     year: int
     scheduled_cash_flow: Decimal
@@ -35,7 +44,7 @@ class AnnualPathRecord:
 
 @dataclass(frozen=True)
 class SimulationPaths:
-    """Internal path detail; no large output file is committed automatically."""
+    """Internal path detail for audit; no large file is written automatically."""
 
     years: tuple[AnnualPathRecord, ...]
     wealth_before_2033_payment: FloatArray
@@ -45,12 +54,18 @@ class SimulationPaths:
 
 @dataclass(frozen=True)
 class GoalEngineRun:
+    """Pair the concise publishable result with detailed in-memory evidence."""
+
     result: GoalEngineResult
     paths: SimulationPaths
 
 
 def _correlation_factor(config: GoalModelConfig) -> FloatArray:
-    """Eigen factor permits a singular valid matrix; clip only roundoff below 1e-10."""
+    """Build F such that F @ F.T approximates the validated correlation matrix.
+
+    Eigen factorization accepts a valid singular matrix; only tiny negative
+    eigenvalues allowed by input validation are reduced to zero.
+    """
     matrix = validate_correlation_matrix(config.correlation_matrix, len(config.asset_classes))
     eigenvalues, eigenvectors = np.linalg.eigh(matrix)
     # If correlation is singular, Cholesky would fail despite a valid input.
@@ -59,6 +74,8 @@ def _correlation_factor(config: GoalModelConfig) -> FloatArray:
 
 
 def _summary(values: FloatArray) -> DistributionSummary:
+    """Summarize path outcomes; NumPy's default uses linear quantile interpolation."""
+    # Keep q50 and median identical because both names exist in the result contract.
     quantiles = np.quantile(values, [0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95])
     return DistributionSummary(
         mean=float(np.mean(values)),
@@ -74,6 +91,7 @@ def _summary(values: FloatArray) -> DistributionSummary:
 
 
 def _sha256(document: object) -> str:
+    """Hash canonical JSON so input identity is independent of dictionary order."""
     encoded = json.dumps(document, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
@@ -97,6 +115,8 @@ def run_goal_engine(client: ClientCase, config: GoalModelConfig) -> GoalEngineRu
     weights = np.array([float(config.candidate_weights[name]) for name in names], dtype=float)
     means = np.array([asset.expected_annual_return for asset in config.asset_classes])
     volatilities = np.array([asset.annual_volatility for asset in config.asset_classes])
+    # Factor is shared across years, but standard normals are freshly drawn
+    # for each year/path. This is an annual iid Gaussian baseline assumption.
     factor = _correlation_factor(config)
     rng = np.random.default_rng(clock.seed)
     asset_values = np.zeros((clock.paths, len(names)), dtype=float)
@@ -109,6 +129,8 @@ def run_goal_engine(client: ClientCase, config: GoalModelConfig) -> GoalEngineRu
         flows = tuple(flow for flow in timeline if flow.date == date(year, 1, 1))
         if any(flow.category != "contribution" for flow in flows):
             raise ValueError("V1 expects contributions only before 2033")
+        # The 2027 deposit enters before its first return; the 2028 deposit
+        # enters once before that year's return. No WInS account is passed in.
         scheduled_cash_flow = sum((flow.amount for flow in flows), Decimal(0))
         wealth_before_flow = asset_values.sum(axis=1)
         wealth_after_flow = wealth_before_flow + float(scheduled_cash_flow)
@@ -116,8 +138,12 @@ def run_goal_engine(client: ClientCase, config: GoalModelConfig) -> GoalEngineRu
             raise ValueError("nonfinite or negative wealth before annual investment")
         # Contribution -> rebalance -> annual return is the V1 clock. A
         # separate cash ledger is unnecessary after the full rebalance.
+        # [:, None] broadcasts one total-wealth value across each path's
+        # asset-class target weights without mixing different paths together.
         assets_after_rebalance = wealth_after_flow[:, None] * weights[None, :]
         standard_normals = rng.standard_normal((clock.paths, len(names)))
+        # Z @ F.T gives correlated unit-scale shocks; multiplying by each
+        # class's volatility and adding its mean produces annual simple returns.
         drawn_returns = means + (standard_normals @ factor.T) * volatilities
         # A return below -100% is invalid only where capital is actually held.
         # A zero-weight class cannot create a negative asset value.
@@ -140,6 +166,8 @@ def run_goal_engine(client: ClientCase, config: GoalModelConfig) -> GoalEngineRu
                 assets_after_return=assets_after_return,
             )
         )
+        # Next January starts with these holdings. They are rebalanced only
+        # after that next year's scheduled client cash flow is applied.
         asset_values = assets_after_return
 
     terminal_wealth = asset_values.sum(axis=1)
@@ -151,6 +179,8 @@ def run_goal_engine(client: ClientCase, config: GoalModelConfig) -> GoalEngineRu
         for wealth in terminal_wealth
     )
     reserve_requirements = {item.pre_payment_reserve for item in reconciliations}
+    # A fixed case schedule and one flat rate imply the same liability PV on
+    # every stochastic path; variation here would signal an accounting bug.
     if len(reserve_requirements) != 1:
         raise ValueError("path-independent operating reserve requirement changed across paths")
     reserve = reserve_requirements.pop()

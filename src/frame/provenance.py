@@ -1,4 +1,9 @@
-"""Minimal source metadata for future point-in-time financial observations."""
+"""Minimal metadata for future point-in-time financial observations.
+
+No market-data loader exists yet. This schema records when a datum describes
+an economic period, when it became public, and when it was retrieved; those
+times must not be conflated in a historical research decision.
+"""
 
 from datetime import date, datetime
 
@@ -22,6 +27,8 @@ class DataProvenance(BaseModel):
 
     @model_validator(mode="after")
     def validate_timestamps(self) -> "DataProvenance":
+        # Naive timestamps have no reliable ordering across source time zones.
+        # Actual backtests must also enforce available_at <= decision_at.
         timestamps = (self.retrieved_at, self.published_at, self.available_at)
         if any(value is not None and value.tzinfo is None for value in timestamps):
             raise ValueError("data timestamps must include a timezone")

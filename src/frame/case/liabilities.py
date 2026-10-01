@@ -14,7 +14,11 @@ from frame.case.models import DatedCashFlow
 
 
 class DiscountCurve(Protocol):
-    """Minimal curve contract for annual periods; future curves need reviewed conventions."""
+    """Provide discount factors for whole January-to-January periods.
+
+    The protocol lets later work supply a different approved curve without
+    changing the dated-liability accounting or 2033 reconciliation.
+    """
 
     @property
     def reference(self) -> str: ...
@@ -56,6 +60,8 @@ class LiabilitySchedule(BaseModel):
 
     @model_validator(mode="after")
     def validate_schedule(self) -> "LiabilitySchedule":
+        # One dated operating bill per year is the current case contract.
+        # Rejecting duplicates protects the reserve from double counting.
         if any(flow.category != "operating_payment" for flow in self.cash_flows):
             raise ValueError("liability schedule accepts operating payments only")
         dates = [flow.date for flow in self.cash_flows]
@@ -65,7 +71,7 @@ class LiabilitySchedule(BaseModel):
 
 
 class CashFlowPV(BaseModel):
-    """Positive magnitude of one remaining operating payment and its PV."""
+    """One included bill, its whole-year exponent, and positive PV magnitude."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -87,10 +93,15 @@ class LiabilityValuationResult(BaseModel):
 
 
 def discount_cash_flow(flow: DatedCashFlow, valuation_date: date, curve: DiscountCurve) -> Decimal:
-    """Discount a signed future January 1 cash flow; due-now flows are undiscounted."""
+    """Return signed PV of one future or due-now January 1 cash flow.
+
+    Liability reporting negates the signed result to show a positive amount;
+    the discount helper itself preserves the original contribution/outflow sign.
+    """
     _validate_valuation_date(valuation_date)
     if flow.date < valuation_date:
         raise ValueError("cannot discount a past cash flow")
+    # This exponent is an integer because both dates must be January 1.
     return flow.amount * curve.discount_factor(flow.date.year - valuation_date.year)
 
 
@@ -111,6 +122,8 @@ def value_liabilities(
         for flow in schedule.cash_flows
         if flow.date >= valuation_date
     )
+    # A past bill is excluded by the filter; a bill due today is included with
+    # years_to_payment=0. This is the pre-payment valuation convention.
     return LiabilityValuationResult(
         valuation_date=valuation_date,
         curve_reference=curve.reference,
@@ -120,6 +133,7 @@ def value_liabilities(
 
 
 def _validate_valuation_date(valuation_date: date) -> None:
+    """Keep whole-year exponents meaningful; midyear curves are future work."""
     if valuation_date.month != 1 or valuation_date.day != 1:
         raise ValueError("foundation valuation dates must be January 1")
 

@@ -1,3 +1,9 @@
+"""Regress official dates, signs, priorities, and WInS account separation.
+
+These checks intentionally repeat case facts: a future YAML edit must not
+silently change the financial problem that the software is solving.
+"""
+
 from copy import deepcopy
 from datetime import date
 from decimal import Decimal
@@ -15,6 +21,9 @@ from frame.case.models import CaseConfiguration, ClientCase, DatedCashFlow
 
 def test_exact_contributions_and_obligations(case_configuration: CaseConfiguration) -> None:
     client = case_configuration.long_term
+
+    # Check individual amounts and both endpoints; a total alone could hide
+    # a shifted or offsetting payment.
     assert [(flow.date.year, flow.amount) for flow in client.contributions] == [
         (2027, Decimal("300000")),
         (2028, Decimal("150000")),
@@ -35,6 +44,7 @@ def test_wins_is_structurally_separate(case_configuration: CaseConfiguration) ->
     assert case_configuration.wins.separate_from_long_term is True
     assert "wins" not in ClientCase.model_fields
     assert "pnl" not in ClientCase.model_fields
+    # Long-term contributions are $450k, although WInS itself starts at $300k.
     assert sum(flow.amount for flow in case_configuration.long_term.contributions) == 450000
 
 
@@ -56,6 +66,8 @@ def test_changed_case_facts_are_rejected(
     field: str,
     value: str,
 ) -> None:
+    # Mutate one reviewed fact at a time; model validation must fail before
+    # downstream liability or simulation code can consume the document.
     document = deepcopy(case_configuration.model_dump())
     document[section][key][index][field] = value
     with pytest.raises(ValidationError):

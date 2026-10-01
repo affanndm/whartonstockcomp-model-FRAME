@@ -1,4 +1,9 @@
-"""Run the conditional Gaussian V1 research baseline; no policy recommendation."""
+"""Print a concise summary of a conditional Goal Engine V1 research run.
+
+The script loads exact case facts and separate model assumptions, then calls
+the simulation module. Its displayed PV coverage is not realized payment
+success through 2042 or a recommended allocation.
+"""
 
 import argparse
 from pathlib import Path
@@ -11,11 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
+    """Run the selected input files and present decision-relevant summaries."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", type=Path, default=ROOT / "configs" / "case.yaml")
     parser.add_argument("--config", type=Path, default=ROOT / "configs" / "goal_model.yaml")
     args = parser.parse_args()
     config = load_goal_model(args.config)
+    # Pass only the long-term client case. The WInS object is outside this API.
     result = run_goal_engine(load_case(args.case).long_term, config).result
     print("FRAME GOAL ENGINE V1")
     print(f"Paths: {result.paths:,}  Seed: {result.seed}")
@@ -23,6 +30,7 @@ def main() -> None:
     allocation = ", ".join(f"{key} {value:.0%}" for key, value in result.asset_weights)
     print(f"Allocation: {allocation}")
     if result.assumptions_status == "synthetic_example":
+        # Keep the example-status warning adjacent to the displayed allocation.
         print("SYNTHETIC EXAMPLE ASSUMPTIONS - no returns or allocation are approved")
     print("2033 wealth before first payment")
     print(f"  Median: ${result.wealth_2033.median:,.0f}")

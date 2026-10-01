@@ -1,4 +1,5 @@
 [build-system]
+# Hatch builds the importable package from src/frame; no script is installed as an entry point.
 requires = ["hatchling>=1.26,<2"]
 build-backend = "hatchling.build"
 
@@ -8,12 +9,14 @@ version = "0.1.0"
 description = "Auditable FRAME investment research foundation"
 requires-python = ">=3.12"
 dependencies = [
+  # NumPy handles path arrays; Pydantic validates financial boundaries; YAML loads reviewed inputs.
   "numpy>=2,<3",
   "pydantic>=2.10,<3",
   "PyYAML>=6.0,<7",
 ]
 
 [project.optional-dependencies]
+# Developer tools are optional so a consumer can install only the small runtime.
 dev = [
   "pytest>=8,<10",
   "pytest-cov>=6,<8",
@@ -23,6 +26,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
+# The src layout prevents accidental imports from the repository root.
 packages = ["src/frame"]
 
 [tool.pytest.ini_options]
@@ -34,9 +38,11 @@ target-version = "py312"
 line-length = 100
 
 [tool.ruff.lint]
+# E/F catch basic errors, I sorts imports, UP modernizes syntax, and B flags likely bugs.
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.mypy]
+# Strict checks apply to production code and CLI scripts; test typing is not the gate here.
 python_version = "3.12"
 files = ["src", "scripts"]
 strict = true

@@ -1,3 +1,9 @@
+"""Prove the pre/post-payment reserve views describe one economic position.
+
+The same January 1, 2033 curve values both views. A due-now $50k bill is
+removed only after payment; nine future bills remain on that valuation date.
+"""
+
 from decimal import Decimal
 
 import pytest
@@ -8,6 +14,7 @@ from frame.case.reconciliation import OperatingReconciliation2033, reconcile_ope
 
 
 def reconcile(client: ClientCase, wealth: str, rate: str = "0.04") -> OperatingReconciliation2033:
+    """Convert text inputs exactly and call production reconciliation logic."""
     return reconcile_operating_2033(
         client, Decimal(wealth), FlatDiscountCurve(annual_rate=Decimal(rate))
     )
@@ -30,6 +37,7 @@ def test_due_now_and_remaining_periods(case_configuration: CaseConfiguration) ->
 def test_remaining_payments_use_2033_valuation_periods(
     case_configuration: CaseConfiguration,
 ) -> None:
+    # Future 2034-2042 bills are one through nine years away from Jan 2033.
     result = reconcile(case_configuration.long_term, "600000", "0.25")
     expected = sum(
         (Decimal("50000") / Decimal("1.25") ** period for period in range(1, 10)),
@@ -40,6 +48,8 @@ def test_remaining_payments_use_2033_valuation_periods(
 
 @pytest.mark.parametrize("wealth", ["0", "40000", "300000", "600000", "1000000"])
 def test_payment_and_surplus_reconcile(case_configuration: CaseConfiguration, wealth: str) -> None:
+    # Vary wealth above and below the reserve: subtracting $50k from both
+    # wealth and required protection cannot change potential surplus.
     result = reconcile(case_configuration.long_term, wealth)
     assert result.portfolio_after_payment == Decimal(wealth) - Decimal("50000")
     assert result.pre_payment_surplus == pytest.approx(
@@ -52,6 +62,7 @@ def test_payment_and_surplus_reconcile(case_configuration: CaseConfiguration, we
 
 
 def test_no_wins_input_and_deterministic(case_configuration: CaseConfiguration) -> None:
+    # No random generator or competition account enters this calculation.
     first = reconcile(case_configuration.long_term, "600000")
     second = reconcile(case_configuration.long_term, "600000")
     assert first == second

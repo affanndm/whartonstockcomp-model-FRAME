@@ -1,3 +1,9 @@
+"""Check annual-effective PV timing and the funded-ratio edge cases.
+
+The 2033 payment is still due immediately before it is paid, so it must be
+included at period zero in a January 1, 2033 valuation.
+"""
+
 from datetime import date
 from decimal import Decimal
 
@@ -15,6 +21,7 @@ from frame.case.models import CaseConfiguration, DatedCashFlow
 
 
 def schedule_from_case(case_configuration: CaseConfiguration) -> LiabilitySchedule:
+    """Use actual guarded operating bills rather than a test-only schedule."""
     return LiabilitySchedule(cash_flows=case_configuration.long_term.operating_obligations)
 
 
@@ -22,6 +29,7 @@ def test_zero_rate_equals_nominal_remaining(case_configuration: CaseConfiguratio
     schedule = schedule_from_case(case_configuration)
     curve = FlatDiscountCurve(annual_rate=Decimal(0))
     assert value_liabilities(schedule, date(2027, 1, 1), curve).total_pv == Decimal("500000")
+    # On January 1, 2033 the first $50k bill is still unpaid and included.
     assert value_liabilities(schedule, date(2033, 1, 1), curve).total_pv == Decimal("500000")
     assert value_liabilities(schedule, date(2034, 1, 1), curve).total_pv == Decimal("450000")
     assert value_liabilities(schedule, date(2043, 1, 1), curve).total_pv == 0
@@ -44,6 +52,8 @@ def test_rate_increase_lowers_positive_liability_pv(
 
 
 def test_four_percent_case_pv_regression(case_configuration: CaseConfiguration) -> None:
+    # This locks the reviewed timing and annual-rate convention, not a
+    # recommendation to actually use 4% for a protected reserve.
     result = value_liabilities(
         schedule_from_case(case_configuration),
         date(2027, 1, 1),
@@ -60,6 +70,7 @@ def test_single_cash_flow_uses_annual_effective_beginning_of_year_timing() -> No
         timing="beginning_of_year",
     )
     curve = FlatDiscountCurve(annual_rate=Decimal("0.25"))
+    # One period: -50,000 / 1.25 = -40,000; on the due date: no discount.
     assert discount_cash_flow(flow, date(2032, 1, 1), curve) == Decimal("-40000")
     assert discount_cash_flow(flow, date(2033, 1, 1), curve) == Decimal("-50000")
     with pytest.raises(ValueError, match="past"):

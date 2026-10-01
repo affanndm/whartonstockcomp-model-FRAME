@@ -54,4 +54,8 @@ The package uses NumPy, Pydantic, and PyYAML at runtime. No live data or credent
 
 Future engines, market-data folders, research memos, notebooks, and outputs will be added when their inputs and actual use exist. The [architecture map](docs/ARCHITECTURE.md) shows which file to open for each calculation or failure.
 
+## Read the calculation from input to result
+
+Start with `configs/case.yaml` and `frame.case.models` to see the guarded facts. `frame.case.cashflows` builds the dated timeline that `frame.goal_engine.simulation` applies each January. The simulator calls `frame.case.reconciliation` at January 1, 2033; that function uses `frame.case.liabilities` for both reserve views. `frame.goal_engine.contracts` defines how the conditional results are reported. Module docstrings describe each file's role, while comments beside timing, sign, matrix, and reserve calculations explain why those lines matter. The tests show manually calculable examples of those conventions.
+
 The next task is [Phase 2 financial validation](docs/ARCHITECTURE.md): review sourced asset-class assumptions and a real reserve basis, then evaluate sensitivity and Monte Carlo convergence before any policy recommendation.

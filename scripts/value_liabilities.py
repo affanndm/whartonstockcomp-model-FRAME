@@ -1,4 +1,8 @@
-"""Illustrative flat-rate liability PV baseline, not a reserve recommendation."""
+"""Inspect every operating bill's illustrative flat-rate present value.
+
+The curve is entered by the caller and is an analytical baseline only. This
+script delegates timing and discount math to the tested liability module.
+"""
 
 import argparse
 from datetime import date
@@ -12,6 +16,7 @@ DEFAULT_CASE = Path(__file__).resolve().parents[1] / "configs" / "case.yaml"
 
 
 def main() -> None:
+    """Parse a user rate, value all unpaid bills, and print the PV audit trail."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", type=Path, default=DEFAULT_CASE)
     parser.add_argument(
@@ -27,6 +32,8 @@ def main() -> None:
     except (InvalidOperation, ValueError) as error:
         parser.error(str(error))
     configuration = load_case(args.case)
+    # January 1 valuation is before any same-day bill is paid. The underlying
+    # function excludes only bills strictly earlier than the valuation date.
     schedule = LiabilitySchedule(cash_flows=configuration.long_term.operating_obligations)
     result = value_liabilities(schedule, valuation_date, curve)
     print("Illustrative liability PV baseline; not a reserve size or funding guarantee")

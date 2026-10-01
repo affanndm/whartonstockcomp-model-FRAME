@@ -1,4 +1,8 @@
-"""Inspect exact competition cash flows without market assumptions."""
+"""Print the validated long-term case timeline and separate WInS starting cash.
+
+This CLI only formats values returned by the case package. It has no financial
+calculation of its own and does not mix the two accounts.
+"""
 
 import argparse
 from pathlib import Path
@@ -14,10 +18,13 @@ DEFAULT_CASE = Path(__file__).resolve().parents[1] / "configs" / "case.yaml"
 
 
 def main() -> None:
+    """Load reviewed case YAML, then show dated signed flows and nominal totals."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", type=Path, default=DEFAULT_CASE)
     args = parser.parse_args()
     configuration = load_case(args.case)
+    # Signed output makes the direction of money visible: deposits are positive
+    # and operating bills are negative. Totals below report positive magnitudes.
     print("Laura Gao long-term client timeline (January 1 cash flows)")
     for flow in build_timeline(configuration.long_term):
         print(f"{flow.date.isoformat()}  {flow.amount:>8,.0f}  {flow.category}")

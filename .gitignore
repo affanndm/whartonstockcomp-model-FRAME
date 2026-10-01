@@ -1,4 +1,5 @@
 .venv/
+# Python and quality-tool caches are local byproducts, never model evidence.
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -8,6 +9,7 @@ __pycache__/
 htmlcov/
 *.egg-info/
 .env
-# Created when real provider data or run artifacts exist.
+# Ignore root-level raw/provider data and generated results. The leading slash
+# leaves a future src/frame/data package trackable as source code.
 /data/
 /outputs/
