@@ -1,1 +1,1 @@
-"""Future asset-class policy research; only funded status is calculated now."""
+"""Asset-class V1 research; policy authorization remains future work."""

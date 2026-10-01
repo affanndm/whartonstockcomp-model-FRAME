@@ -1,49 +1,63 @@
-# Model 1: Goal Engine
+# Goal Engine: method, validation, and model risk
 
-## Purpose
+## What it answers
 
-Determine how much asset-class growth risk Laura can responsibly take while meeting the mandatory operating commitment with high certainty.
+Model 1 studies how much **asset-class** risk Laura can responsibly take while protecting mandatory operations. It governs the security and portfolio layers. The current V1 is a transparent research baseline, **not** a risk-budget authorization or a forecast.
 
-## Plain-English explanation
+Inputs come from the exact [case](CASE_AND_OBJECTIVES.md) and a separate model configuration. `configs/goal_model.yaml` contains **synthetic example** returns, volatility, correlation, candidate weights, and discount rate. Its 99% success target is provisional; future policy work must compare at least 97.5%, 99%, and 99.5% with reviewed assumptions.
 
-The engine first understands when money arrives and when it must leave. It values the remaining operating bills, then eventually tests how candidate policies fare across favorable and adverse markets. The operating floor gets priority; only responsible surplus can support the facility.
+## Deterministic foundation (V0)
 
-## Formal / technical definition
+All case cash flows occur on **January 1**. Contributions are positive; operating payments are negative. With an illustrative annual effective flat rate `r > -1`, a payment of magnitude `C` due in year `y` has January 1 valuation-date PV `C / (1+r)^(y − valuation_year)`. A payment due **today** has exponent zero and stays in the schedule until paid. `value_liabilities` reports each payment and the sum using `Decimal`.
 
-V0 uses dated beginning-of-year cash flows. For annual effective flat rate `r > -1`, a payment due on January 1 in year `y` has magnitude present value `50,000 / (1+r)^(y − valuation_year)` when valued on January 1 of an earlier year. A payment due on the valuation date has exponent zero and is included until paid. `PV_remaining` sums unpaid mandatory payments. `funded_ratio = protected_assets / PV_remaining`; it is undefined when `PV_remaining = 0`.
+Funded ratio = protected assets / PV of remaining mandatory payments on the same date and curve. It is **undefined** when no liabilities remain. This ratio alone does not measure funding certainty.
 
-**2033 reconciliation.** Let `W` be portfolio value immediately before the January 1, 2033 payment, `P = $50,000`, and `L` be the January 1, 2033 PV of the nine 2034–2042 payments. The pre-payment liability and analytical reserve proxy are `P + L`. The pre-payment potential surplus is `max(0, W − P − L)`. After paying `P`, accounting wealth is `W − P`, the remaining liability proxy is `L`, and post-payment potential surplus is `max(0, W − P − L)`. Both surpluses reconcile. If `W < P`, negative post-payment accounting wealth exposes an unfunded shortfall; it does not assume borrowing. This potential surplus is **not** a facility-contribution recommendation and does not include a financial-flexibility buffer.
+### January 1, 2033 reconciliation
 
-**V1 simulation clock.** At the beginning of each year 2027–2032, apply that year's canonical client contribution, rebalance all asset-class holdings to the configured fixed weights, draw one correlated annual **simple** return per asset class, and update the asset values. After the 2032 return, the portfolio reaches January 1, 2033 **before** the first operating payment. V1 then calls the same deterministic 2033 reconciliation used by the CLI; it does not apply the 2033 payment inside the annual return loop. Thus the $300,000 2027 contribution earns six annual returns and the $150,000 2028 contribution earns five. No WInS balance or P&L is an input.
+Let `W` be wealth immediately **before** the first operating payment; `P = $50,000`; `L` be the January 1, 2033 PV of the nine 2034–2042 payments. Then:
 
-For asset class `i`, `R[i,y] = μ[i] + σ[i] Z[i,y]`, where each year's `Z` is a fresh correlated multivariate standard-normal draw with the configured correlation matrix. Annual asset value after the return equals `(total wealth after cash flow × target weight[i]) × (1 + R[i,y])`. V1 rejects a Gaussian simple return below −100% **for a class holding capital**, rather than creating a negative long-only holding or silently clipping/resampling a tail draw. A zero-weight class cannot create a negative holding. A symmetric, unit-diagonal, positive-semidefinite correlation matrix is required. Eigenvalues down to −1e-10 from floating-point roundoff are clipped to zero; larger violations fail. A singular valid matrix (such as perfect correlation) is allowed.
+| Before payment | After payment |
+| --- | --- |
+| Ten obligations; reserve proxy `P + L` | Nine obligations; reserve proxy `L` |
+| Wealth `W` | Accounting wealth `W − P` |
+| Potential surplus `max(0, W − P − L)` | Potential surplus `max(0, W − P − L)` |
 
-Candidate weights must sum exactly to one in Decimal arithmetic for V1, so a small accepted portfolio-weight tolerance cannot quietly lose or create wealth during annual rebalancing. The target weights are re-applied to current wealth after each beginning-of-year contribution. Returns and path accounting use NumPy float64; deterministic liability PV and 2033 reconciliation use Decimal.
+Both views use the **same valuation instant** and must reconcile. If `W < P`, negative after-payment accounting wealth describes an unpaid shortfall, **not** available borrowing. Potential surplus is never a negative facility amount and is not yet a facility contribution: a financial-flexibility policy is still needed. The code reuses one liability valuation function for both views.
 
-For each path, **2033 PV coverage** is `W >= P + L`; potential surplus is the reconciliation's post-payment surplus. Reported "operating funding success rate" is the fraction of paths with this 2033 PV coverage. It is **not** the probability that all 2033–2042 payments are actually made. The simulation does not model subsequent reserve investment, reinvestment rates, liquidity, or payment execution. Quantiles use NumPy's linear interpolation; path detail remains in memory and is not committed automatically.
+## Gaussian baseline (V1)
 
-Later sequence: V1 multivariate Gaussian Monte Carlo baseline; V2 heavy-tail / Student-t exploration; V3 historical block bootstrap; V4 deterministic stress scenarios; V5 parameter uncertainty and multiple capital-market assumption sets; V6 dynamic policy search. Compare static allocations, time glide paths, funded-status rules, and combined one-way ratchets. A possible optimization criterion is a robust downside facility metric subject to an operating-funding probability threshold, but its final form needs human review. Monte Carlo estimates outcomes **conditional on assumptions**. It does not predict the future.
+For each year **2027 through 2032**, in this exact order:
 
-## Inputs
+1. Apply that January 1 contribution from the canonical client timeline.
+2. Rebalance current asset values to the configured fixed target weights.
+3. Draw one correlated annual **simple** return per asset class and apply it.
+4. Record holdings and move to the next January 1.
 
-Verified case and explicit discount curve; for V1, a separate model config with path count, seed, 2027–2033 clock, named asset classes, arithmetic expected returns, annual volatilities, correlation matrix, candidate weights, annual beginning-of-year rebalancing, and a provisional funding threshold. `configs/goal_model.yaml` contains **synthetic example** inputs only. Its 99% research target remains provisional and should be sensitivity-tested at 97.5% and 99.5% before policy use. Sourced capital-market assumptions and a reserve-asset/curve policy remain unapproved.
+Thus $300,000 invested at the beginning of 2027 receives six returns; the $150,000 added at the beginning of 2028 receives five. After the 2032 return, each path is valued on January 1, 2033 **before** its first operating payment. Each path calls the deterministic reconciliation. WInS cash and P&L have no input path.
 
-## Outputs
+For class `i`, `R[i,y] = mu[i] + sigma[i] * Z[i,y]`; the `Z` values are fresh annual correlated normal draws. After rebalancing, class value becomes `(wealth after cash flow * target weight[i]) * (1 + R[i,y])`. V1 uses NumPy float64 for paths and converts terminal wealth to `Decimal` at the liability boundary. Candidate weights must sum **exactly** to one in Decimal arithmetic so rebalancing does not create or lose capital.
 
-Now: dated liability PV breakdown, funded ratio, 2033 pre/post-payment reconciliation, and V1 conditional 2033 distributions. V1 reports 2033 wealth and potential-surplus mean, median, requested quantiles, a flat-rate reserve proxy, PV coverage frequency, and probability of positive potential surplus. It records seed, path count, asset weights, case/configuration hashes, configuration identifier, NumPy version, method, assumption status, and limitations. Raw paths and annual holdings are available in memory. Later: validated long-term payment funding probability, reserve policy, facility-contribution distribution, funded-ratio path, 2031 sponsor range and confidence, stress results, and sensitivity results.
+The correlation matrix must be finite, square, symmetric, unit-diagonal, and positive semidefinite. A perfectly correlated, singular matrix is valid. Eigenvalues down to −1e-10 from numerical roundoff are clipped to zero; materially negative eigenvalues fail. A Gaussian simple return below −100% on a **held** class stops the run rather than silently truncating or resampling an impossible long-only outcome. A zero-weight class cannot create a negative holding.
 
-## Assumptions
+## Results and meaning
 
-The flat rate is user supplied and illustrative, with annual effective compounding and integer January-to-January periods. V1's checked-in returns, volatilities, correlation, 60/40 candidate weights, and 4% liability rate are **synthetic demonstration values**, not estimates or an approved allocation. The flat PV is an analytical reserve proxy, not a Treasury curve, safety margin, or approved reserve policy. The fixed-weight rebalance rule is V1 research mechanics, not FRAME's final dynamic policy.
+V1 reports 2033 wealth and potential-surplus means, medians, and quantiles; the flat-rate reserve proxy; the fraction of paths with `W >= P + L`; and the fraction with positive potential surplus. Result metadata includes seed, path count, asset weights, case/configuration hashes, NumPy version, method, and assumption status. Annual holdings and raw path outcomes remain in memory; no large output is committed automatically. Quantiles use NumPy's linear interpolation.
 
-## Failure modes / limitations
+The field named *operating funding success rate* means **2033 PV reserve-proxy coverage frequency conditional on configured assumptions**. It is **not** the probability of actually paying every 2033–2042 obligation. V1 does not model investment of the reserve after 2033, liquidity, later reinvestment rates, or execution. A 2031 sponsor range and final facility distribution are also future work.
 
-PV can look adequate while later losses or timing still threaten payments. Gaussian tails may understate extremes, and simple Gaussian returns are unbounded below; V1 stops if a held asset class draws below −100%. Expected returns, volatility, correlation, regimes, and sample history are uncertain. The 2033 PV coverage frequency is conditional on all configured assumptions and cannot certify ten payments. No financial-flexibility policy is applied, so potential surplus is not a facility contribution. V2 heavy-tail exploration will challenge distribution shape; historical block bootstrap and deterministic stress testing follow later as separate methods.
+## Validation and model-risk register
 
-## How this affects an investment decision
+| Risk | Response before policy use |
+| --- | --- |
+| Expected-return and volatility uncertainty | Review sourced assumptions, use multiple sets, and run sensitivity analysis. |
+| Correlation instability and regime change | Challenge dependence estimates and test adverse joint moves. |
+| Gaussian tails and returns below −100% | Treat V1 as a baseline; compare heavy-tail methods and explicit stress cases later. Never silently clip returns. |
+| Limited history and parameter uncertainty | Report sample limits, Monte Carlo convergence, and alternative assumptions. |
+| PV coverage mistaken for ten-payment success | Specify a real reserve asset/discount basis and validate later payment funding. |
+| False precision or overfitting | Keep seeds/config hashes, report decision-relevant precision, and require simpler baselines to earn complexity. |
 
-The V1 distribution allows comparison of candidate asset-class assumptions and exposes shortfall risk. It does not authorize a risk budget or choose stocks. A client recommendation requires assumption review, alternative methods, sensitivity analysis, and an explicit reserve/flexibility policy.
+Software regression checks cover timing, manual zero-return paths, value conservation, seed reproducibility, matrix validity, and reuse of the 2033 function. They do **not** validate a market assumption. Monte Carlo estimates outcomes **conditional on assumptions**; it does not predict the future. Backtests will not prove future returns.
 
-## Implementation status
+## What comes next
 
-V0 deterministic cash flows, flat-rate PV, funded ratio, and 2033 reconciliation are implemented and regression-tested. V1 Gaussian simulation mechanics and conditional PV coverage are implemented with synthetic sample inputs. V1 has not been calibrated with approved market assumptions and is not a strategy recommendation. V2–V6 remain unimplemented.
+Before recommending policy, complete Phase 2's financial review: sourced asset-class inputs, reserve basis, threshold sensitivity, and convergence. Later methods remain separate and unimplemented: **V2** Student-t/heavy-tail exploration; **V3** historical block bootstrap; **V4** deterministic stress scenarios; **V5** parameter uncertainty; **V6** dynamic policy search. Only then compare static, time-based, funded-status, and combined ratchet policies. The possible downside facility objective is not approved yet.

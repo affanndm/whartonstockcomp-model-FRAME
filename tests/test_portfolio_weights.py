@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from frame.portfolio.weights import PortfolioWeights
+from frame.portfolio import PortfolioWeights
 
 
 def test_valid_portfolio_weights() -> None:

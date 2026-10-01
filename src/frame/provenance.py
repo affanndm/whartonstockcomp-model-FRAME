@@ -1,4 +1,4 @@
-"""Minimal point-in-time provenance fields for future source observations."""
+"""Minimal source metadata for future point-in-time financial observations."""
 
 from datetime import date, datetime
 
@@ -6,16 +6,16 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class DataProvenance(BaseModel):
-    """Metadata required before a market observation can support research."""
+    """Keep source, observation period, and public availability distinct."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     source_name: str = Field(min_length=1)
-    source_identifier: str = Field(min_length=1)
+    source_identifier: str = Field(min_length=1)  # URL or provider API key, not a credential.
     retrieved_at: datetime
-    effective_date: date
+    effective_date: date  # The period a value describes; it may precede publication.
     published_at: datetime | None = None
-    available_at: datetime | None = None
+    available_at: datetime | None = None  # Backtests must respect this timestamp.
     security_identifier: str = Field(min_length=1)
     transformation_version: str = Field(min_length=1)
     transformation_notes: str

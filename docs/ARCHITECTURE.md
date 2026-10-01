@@ -1,41 +1,50 @@
-# Architecture and contracts
+# Architecture, code map, and roadmap
 
-## Purpose
+## One repository, explicit authority
 
-Keep the research modules independently runnable, auditable, and ordered by client authority.
+**Case → Goal Engine → strategic risk budget → Security Engine → portfolio construction → risk check → WInS → human decision/evidence.** The modules run separately. Model 2 cannot raise Model 1's risk budget, and WInS results cannot change Laura's long-term cash flows or expected returns. No module may submit a WInS trade.
 
-## Plain-English explanation
+The repository keeps **implemented code only**. Future engines, data adapters, notebooks, and output directories should be added when their input contract and decision use are known. This avoids empty packages that look operational but are not.
 
-One repository contains the case, Goal Engine, Security Engine, portfolio checks, WInS records, and evidence. Each stage hands an explicit result to the next. Running a screen does not silently change the approved risk budget or long-term projections.
+| Where | Owns | Start here when troubleshooting |
+| --- | --- | --- |
+| `configs/case.yaml`, `frame.case.models` | Exact official facts and WInS separation | Wrong amount, date, sign, or rejected case edit |
+| `frame.case.cashflows` | Canonical timeline and nominal totals | Missing or repeated contribution |
+| `frame.case.liabilities` | Flat PV and funded ratio | Discount periods, due-today treatment, zero liability |
+| `frame.case.reconciliation` | 2033 before/after first payment | Reserve-proxy or potential-surplus discrepancy |
+| `configs/goal_model.yaml`, `frame.goal_engine.assumptions` | Synthetic V1 inputs and matrix validation | Invalid weights, volatility, correlation, horizon |
+| `frame.goal_engine.simulation` and `contracts` | Annual path accounting and results | Seed, annual clock, return draw, output statistic |
+| `frame.portfolio` | Validated candidate weights | Mutability or weight-sum error |
+| `frame.provenance` | Future source/availability metadata | Point-in-time data lineage |
+| `scripts/` | Thin inspection commands | CLI input or display problem |
+| `tests/` | Regression examples | Expected financial and numerical behavior |
 
-## Formal / technical definition
+There is no shared mutable global portfolio and no implicit `latest` output dependency. Important runs should eventually carry versioned configuration, input snapshots, method ID, timestamp, and limitations. Future artifacts might include `outputs/goal_engine/latest_policy.json`, a dated security screen, and a candidate portfolio, **after** their producers exist; `latest` must never be the only evidence copy.
 
-`CASE → MODEL 1 → RISK BUDGET → MODEL 2 → PORTFOLIO CONSTRUCTION → RISK CHECK → WInS → DECISION LOG / DELIVERABLE EVIDENCE`.
+## Engineering conventions
 
-`src/frame/case` owns cash-flow truth, deterministic liability calculations, and 2033 operating reconciliation. `goal_engine` owns the V1 asset-class simulator and will later own policy research. Its simulation calls the case reconciliation rather than repeating reserve arithmetic. `security_engine` will own point-in-time security research. `portfolio` will compare proposed holdings with the authorized risk budget. `wins` will represent competition implementation and must not import or mutate long-term cash flows. `data` owns provenance contracts. Reports consume immutable result snapshots. Models run separately; no shared mutable hidden state, global portfolio, or implicit latest-file dependency is permitted.
+- Python 3.12+, typed package logic under `src/frame`; scripts are thin, notebooks exploratory only.
+- Pydantic v2 guards external/config boundaries. `Decimal` carries exact case money and PV; NumPy float64 carries stochastic paths. The conversion happens at the documented 2033 boundary.
+- Keep case facts, research assumptions, and WInS observations separate. Do not invent a return, curve, allocation, data treatment, or policy objective.
+- Raw provider data will be immutable and source stamped. No silent filling, repairs, future filings, or random temporal train/test split.
+- Prefer small functions, direct naming, comments explaining financial timing or numerical choices, and plain-English result limits. Add dependencies only for a concrete need.
+- Before calling a change complete: inspect relevant docs and callers, preserve cash-flow invariants, run meaningful checks, and record any unresolved model risk. Local software success is not financial model approval.
 
-Future output contracts should be versioned, timestamped, and carry config/data hashes and method identifiers. Examples, only after producers exist: `outputs/goal_engine/latest_policy.json`, `outputs/security_engine/latest_screen.parquet`, `outputs/portfolio/candidate_portfolio.json`. The policy should report its funding threshold, tested assumptions, growth-risk bounds, and limitations. A screen should report security identifiers, as-of dates, feature provenance, scores, missingness, and research status. A candidate portfolio should report weights, risk measures, constraint results, and human approval status. `latest` is a convenience pointer, never the sole evidence copy.
+Setup, CLI commands, and quality-check commands live in the root [README](../README.md). `AGENTS.md` is the concise instruction map for future agents.
 
-## Inputs
+## Implementation sequence
 
-Versioned YAML configurations, validated case, and later source-stamped market data and approved research.
+| Phase | Deliverable and validation gate | Status |
+| --- | --- | --- |
+| 0 Foundation | Exact case, typed contracts, docs, tooling; parsing and quality checks | Implemented |
+| 1 Deterministic liabilities | PV, funded ratio, 2033 payment/reserve reconciliation; timing and accounting invariants | Implemented under illustrative curve |
+| 2 Goal Engine Gaussian V1 | Seeded asset-class paths and 2033 PV coverage; analytic toy cases, then sourced assumption review, sensitivity, convergence | Mechanics implemented; financial validation open |
+| 3 Robust Goal Engine | Heavy-tail exploration, block bootstrap, stress, parameter uncertainty, policy comparison; chronology and adverse cases | Future |
+| 4 Security data and QARP screen | Point-in-time universe, features, interpretable shortlist; missingness and sector diagnostics | Future |
+| 5 Research, valuation, backtest | Human memos, reverse DCF, chronological out-of-sample evaluation | Future |
+| 6 Optional ML challenger | Elastic Net baseline, then boosted tree only if robust incremental decision value | Future |
+| 7 Portfolio construction | Transparent constraints and risk feedback against Model 1's budget | Future |
+| 8 WInS implementation | Human-approved proposals, manual execution, reconciliation and decision trail | Future |
+| 9 Deliverable evidence | Traceable Trading Notes, IPS, and Final Report exhibits with limitations | Future |
 
-## Outputs
-
-Typed objects now; later serialized, immutable run artifacts with explicit provenance and separate directories per engine.
-
-## Assumptions
-
-The package uses Python 3.12+, Pydantic v2 for external/config boundaries, and Decimal for deterministic money. A flat annual effective rate is supported only as a baseline liability illustration.
-
-## Failure modes / limitations
-
-Hidden state, stale `latest` files, unversioned data, or a screen that exceeds the policy's risk budget can mislead. No later-stage artifact is implemented yet; typed future contracts do not imply an approved methodology.
-
-## How this affects an investment decision
-
-Reviewers can trace a proposed holding from case and policy through research, portfolio risk, team approval, and manual WInS execution.
-
-## Implementation status
-
-Case contracts, deterministic primitives, and the 2033 reconciliation are implemented. The Goal Engine V1 simulator produces conditional research results with synthetic checked-in inputs; it does not authorize policy. Security research, portfolio construction, and WInS implementation retain boundary types/documentation only. No fabricated market data or trade outputs are generated.
+The **next task** is Phase 2 financial validation: source and review capital-market assumptions and the reserve basis, then assess funding-threshold sensitivity and Monte Carlo convergence. Do not treat the synthetic V1 output as a recommendation or move to a more complex return model merely because it is available.

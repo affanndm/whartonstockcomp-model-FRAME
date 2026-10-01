@@ -5,7 +5,11 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from frame.case.cashflows import nominal_operating_commitment, total_nominal_contributions
+from frame.case.cashflows import (
+    build_timeline,
+    nominal_operating_commitment,
+    total_nominal_contributions,
+)
 from frame.case.models import CaseConfiguration, ClientCase, DatedCashFlow
 
 
@@ -99,3 +103,14 @@ def test_non_january_or_wrong_sign_cash_flow_fails() -> None:
             category="operating_payment",
             timing="beginning_of_year",
         )
+
+
+def test_timeline_has_no_pre_2033_withdrawals(case_configuration: CaseConfiguration) -> None:
+    timeline = build_timeline(case_configuration.long_term)
+    assert len(timeline) == 12
+    assert [flow.date for flow in timeline] == sorted(flow.date for flow in timeline)
+    assert [flow.amount for flow in timeline if flow.date < date(2033, 1, 1)] == [
+        Decimal("300000"),
+        Decimal("150000"),
+    ]
+    assert all(flow.amount < 0 for flow in timeline if flow.date >= date(2033, 1, 1))

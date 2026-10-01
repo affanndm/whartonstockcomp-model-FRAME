@@ -41,6 +41,8 @@ def reconcile_operating_2033(
     if not portfolio_before_payment.is_finite() or portfolio_before_payment < 0:
         raise ValueError("portfolio value must be finite and nonnegative")
     valuation_date = date(client.residency_year, 1, 1)
+    # Value both views at January 1, 2033. Moving the after-payment valuation
+    # to 2034 would discount the nine remaining bills from the wrong instant.
     before = value_liabilities(
         LiabilitySchedule(cash_flows=client.operating_obligations), valuation_date, curve
     )
@@ -57,6 +59,8 @@ def reconcile_operating_2033(
         valuation_date,
         curve,
     )
+    # Negative post-payment wealth is an explicit unpaid shortfall. It is not
+    # permission to borrow, and max(0, ...) prevents a negative "surplus".
     post_wealth = portfolio_before_payment - immediate_payment
     return OperatingReconciliation2033(
         portfolio_before_payment=portfolio_before_payment,

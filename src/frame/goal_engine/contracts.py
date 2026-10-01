@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class SimulationConfig(BaseModel):
-    """V1 simulation clock and reproducibility settings."""
+    """V1 annual clock; evaluation is before the first 2033 payment."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -22,6 +22,7 @@ class SimulationConfig(BaseModel):
 
     @model_validator(mode="after")
     def validate_horizon(self) -> "SimulationConfig":
+        # Count annual return periods, not the number of January 1 dates.
         if self.evaluation_year - self.start_year != self.horizon_years:
             raise ValueError("horizon_years must equal evaluation_year minus start_year")
         return self
@@ -33,7 +34,7 @@ class DistributionSummary(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 
     mean: float
-    median: float
+    median: float  # Kept beside q50 for readers of either result vocabulary.
     q05: float
     q10: float
     q25: float
@@ -44,7 +45,7 @@ class DistributionSummary(BaseModel):
 
 
 class GoalEngineResult(BaseModel):
-    """Conditional 2033 V1 outcome summary, never a policy authorization."""
+    """Conditional 2033 PV coverage summary, never a policy authorization."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 
@@ -59,10 +60,12 @@ class GoalEngineResult(BaseModel):
     assumptions_status: Literal["synthetic_example", "user_supplied_unapproved"]
     asset_weights: tuple[tuple[str, Decimal], ...]
     funding_success_target: Decimal
+    # This is 2033 reserve-proxy coverage, not realized success through 2042.
     operating_funding_success_rate: float = Field(ge=0, le=1)
     operating_reserve_requirement: Decimal
     wealth_2033: DistributionSummary
     surplus: DistributionSummary
     probability_surplus_positive: float = Field(ge=0, le=1)
+    # Explicit alias for consumers asking about the fundable-reserve event.
     probability_operating_reserve_fundable: float = Field(ge=0, le=1)
     limitations: tuple[str, ...]

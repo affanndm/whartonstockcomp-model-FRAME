@@ -8,11 +8,6 @@ __pycache__/
 htmlcov/
 *.egg-info/
 .env
-data/raw/**
-data/interim/**
-data/processed/**
-outputs/**
-!data/raw/.gitkeep
-!data/interim/.gitkeep
-!data/processed/.gitkeep
-!outputs/.gitkeep
+# Created when real provider data or run artifacts exist.
+/data/
+/outputs/

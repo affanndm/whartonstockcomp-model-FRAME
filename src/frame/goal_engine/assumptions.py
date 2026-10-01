@@ -9,13 +9,17 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from frame.goal_engine.contracts import SimulationConfig
-from frame.portfolio.weights import PortfolioWeights
+from frame.portfolio import PortfolioWeights
 
+# Tolerances are numerical roundoff guards, not permission to repair an
+# economically different correlation matrix.
 PSD_TOLERANCE = 1e-10
 SYMMETRY_TOLERANCE = 1e-12
 
 
 class AssetClassAssumption(BaseModel):
+    """Annual simple-return moments supplied for research, never case facts."""
+
     model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 
     name: str = Field(min_length=1)
@@ -34,8 +38,8 @@ class GoalModelConfig(BaseModel):
     asset_classes: tuple[AssetClassAssumption, ...] = Field(min_length=1)
     correlation_matrix: tuple[tuple[float, ...], ...]
     candidate_weights: dict[str, Decimal]
-    liability_discount_rate: Decimal = Field(gt=Decimal("-1"))
-    funding_success_target: Decimal = Field(gt=0, le=1)
+    liability_discount_rate: Decimal = Field(gt=Decimal("-1"))  # Illustrative PV input.
+    funding_success_target: Decimal = Field(gt=0, le=1)  # Provisional research hurdle.
 
     @model_validator(mode="after")
     def validate_inputs(self) -> "GoalModelConfig":
@@ -45,6 +49,8 @@ class GoalModelConfig(BaseModel):
         if set(self.candidate_weights) != set(names):
             raise ValueError("candidate weights must cover exactly the configured asset classes")
         PortfolioWeights(weights=self.candidate_weights)
+        # The general portfolio type allows a tiny reporting tolerance. V1
+        # requires exact Decimal unity so rebalancing cannot leak capital.
         if sum(self.candidate_weights.values(), Decimal(0)) != Decimal(1):
             raise ValueError("V1 candidate weights must sum exactly to one")
         if not self.liability_discount_rate.is_finite():
@@ -67,6 +73,8 @@ def validate_correlation_matrix(values: tuple[tuple[float, ...], ...], size: int
         raise ValueError("correlation matrix diagonal must be one")
     if np.any(np.abs(matrix) > 1 + SYMMETRY_TOLERANCE):
         raise ValueError("correlations must lie between -1 and 1")
+    # A positive-semidefinite matrix permits perfectly correlated classes.
+    # Materially negative eigenvalues would fabricate a covariance structure.
     if float(np.linalg.eigvalsh(matrix).min()) < -PSD_TOLERANCE:
         raise ValueError("correlation matrix must be positive semidefinite")
     return matrix

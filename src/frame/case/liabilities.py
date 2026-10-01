@@ -1,4 +1,8 @@
-"""Deterministic liability present value with explicit January 1 timing."""
+"""Deterministic liability valuation and funded-status accounting.
+
+All values here are Decimal and represent the mandatory operating schedule,
+not an investment-return forecast or an approved reserve policy.
+"""
 
 from datetime import date
 from decimal import Decimal
@@ -38,6 +42,8 @@ class FlatDiscountCurve(BaseModel):
     def discount_factor(self, years: int) -> Decimal:
         if years < 0:
             raise ValueError("discount periods cannot be negative")
+        # A January 1 payment due today has years=0 and factor=1. Future
+        # payments use whole January-to-January annual effective periods.
         return Decimal(1) / (Decimal(1) + self.annual_rate) ** years
 
 
@@ -93,6 +99,8 @@ def value_liabilities(
 ) -> LiabilityValuationResult:
     """Value all payments due on or after valuation date, before due-day payment."""
     _validate_valuation_date(valuation_date)
+    # The due-date payment stays in the schedule until it is actually paid.
+    # The reconciliation layer removes the 2033 payment after that event.
     values = tuple(
         CashFlowPV(
             due_date=flow.date,
@@ -114,3 +122,27 @@ def value_liabilities(
 def _validate_valuation_date(valuation_date: date) -> None:
     if valuation_date.month != 1 or valuation_date.day != 1:
         raise ValueError("foundation valuation dates must be January 1")
+
+
+class FundedRatioResult(BaseModel):
+    """Protected assets compared with the same-date PV of remaining payments."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    protected_assets: Decimal
+    liability_pv: Decimal
+    funded_ratio: Decimal | None
+
+
+def calculate_funded_ratio(protected_assets: Decimal, liability_pv: Decimal) -> FundedRatioResult:
+    """Return an accounting ratio, not a probability of funding all payments."""
+    if not protected_assets.is_finite() or protected_assets < 0:
+        raise ValueError("protected assets must be finite and nonnegative")
+    if not liability_pv.is_finite() or liability_pv < 0:
+        raise ValueError("liability PV must be finite and nonnegative")
+    # No liability means there is no meaningful denominator, even when assets
+    # are positive. None is clearer than an invented infinite funded ratio.
+    ratio = None if liability_pv == 0 else protected_assets / liability_pv
+    return FundedRatioResult(
+        protected_assets=protected_assets, liability_pv=liability_pv, funded_ratio=ratio
+    )

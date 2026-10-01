@@ -3,9 +3,12 @@
 import argparse
 from pathlib import Path
 
-from frame.case.cashflows import nominal_operating_commitment, total_nominal_contributions
+from frame.case.cashflows import (
+    build_timeline,
+    nominal_operating_commitment,
+    total_nominal_contributions,
+)
 from frame.case.config import load_case
-from frame.case.timeline import build_timeline
 
 DEFAULT_CASE = Path(__file__).resolve().parents[1] / "configs" / "case.yaml"
 

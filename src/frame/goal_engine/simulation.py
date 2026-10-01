@@ -10,10 +10,10 @@ from typing import cast
 import numpy as np
 from numpy.typing import NDArray
 
+from frame.case.cashflows import build_timeline
 from frame.case.liabilities import FlatDiscountCurve
 from frame.case.models import ClientCase
 from frame.case.reconciliation import reconcile_operating_2033
-from frame.case.timeline import build_timeline
 from frame.goal_engine.assumptions import GoalModelConfig, validate_correlation_matrix
 from frame.goal_engine.contracts import DistributionSummary, GoalEngineResult
 
@@ -53,6 +53,8 @@ def _correlation_factor(config: GoalModelConfig) -> FloatArray:
     """Eigen factor permits a singular valid matrix; clip only roundoff below 1e-10."""
     matrix = validate_correlation_matrix(config.correlation_matrix, len(config.asset_classes))
     eigenvalues, eigenvectors = np.linalg.eigh(matrix)
+    # If correlation is singular, Cholesky would fail despite a valid input.
+    # Eigen factorization preserves that case; only tolerated roundoff is cut.
     return cast(FloatArray, eigenvectors @ np.diag(np.sqrt(np.maximum(eigenvalues, 0))))
 
 
@@ -89,6 +91,8 @@ def run_goal_engine(client: ClientCase, config: GoalModelConfig) -> GoalEngineRu
     if (clock.start_year, clock.evaluation_year) != (client.year_zero, client.residency_year):
         raise ValueError("V1 must run the complete canonical 2027-to-2033 client timeline")
 
+    # Array axes are [path, asset class]. The class order is the validated
+    # configuration order; it is reused for means, weights, and correlations.
     names = [asset.name for asset in config.asset_classes]
     weights = np.array([float(config.candidate_weights[name]) for name in names], dtype=float)
     means = np.array([asset.expected_annual_return for asset in config.asset_classes])
@@ -100,6 +104,8 @@ def run_goal_engine(client: ClientCase, config: GoalModelConfig) -> GoalEngineRu
     timeline = build_timeline(client)
     annual_records: list[AnnualPathRecord] = []
     for year in range(clock.start_year, clock.evaluation_year):
+        # The range stops before 2033. That day's payment belongs exclusively
+        # to the deterministic reconciliation, after terminal wealth is known.
         flows = tuple(flow for flow in timeline if flow.date == date(year, 1, 1))
         if any(flow.category != "contribution" for flow in flows):
             raise ValueError("V1 expects contributions only before 2033")
@@ -108,6 +114,8 @@ def run_goal_engine(client: ClientCase, config: GoalModelConfig) -> GoalEngineRu
         wealth_after_flow = wealth_before_flow + float(scheduled_cash_flow)
         if not np.isfinite(wealth_after_flow).all() or np.any(wealth_after_flow < 0):
             raise ValueError("nonfinite or negative wealth before annual investment")
+        # Contribution -> rebalance -> annual return is the V1 clock. A
+        # separate cash ledger is unnecessary after the full rebalance.
         assets_after_rebalance = wealth_after_flow[:, None] * weights[None, :]
         standard_normals = rng.standard_normal((clock.paths, len(names)))
         drawn_returns = means + (standard_normals @ factor.T) * volatilities
@@ -136,6 +144,8 @@ def run_goal_engine(client: ClientCase, config: GoalModelConfig) -> GoalEngineRu
 
     terminal_wealth = asset_values.sum(axis=1)
     curve = FlatDiscountCurve(annual_rate=config.liability_discount_rate)
+    # Cross from float64 path accounting to Decimal only at the 2033 boundary.
+    # Reusing the case function prevents two competing reserve definitions.
     reconciliations = tuple(
         reconcile_operating_2033(client, Decimal(str(float(wealth))), curve)
         for wealth in terminal_wealth
@@ -146,6 +156,8 @@ def run_goal_engine(client: ClientCase, config: GoalModelConfig) -> GoalEngineRu
     reserve = reserve_requirements.pop()
     surplus = np.array([float(item.post_payment_surplus) for item in reconciliations])
     fundable = np.array([item.reserve_fundable for item in reconciliations], dtype=bool)
+    # This is frequency of covering the illustrative 2033 PV proxy, not the
+    # probability of successfully paying every obligation through 2042.
     success_rate = float(np.mean(fundable))
     result = GoalEngineResult(
         as_of=date(client.residency_year, 1, 1),

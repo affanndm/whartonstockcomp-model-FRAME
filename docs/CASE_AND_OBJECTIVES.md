@@ -1,48 +1,38 @@
-# Case and objectives
+# Laura Gao: case and FRAME strategy
 
-## Purpose
+This is the human-readable source of truth for Laura's facts and objective order. `configs/case.yaml` is the machine-readable copy. Change either only after checking official competition materials and obtaining human approval.
 
-Preserve Laura Gao's official client facts and the priority of her goals. `configs/case.yaml` is the machine-readable case; this document explains its meaning. Changes to either require checking official competition materials and human approval.
+## Exact timeline
 
-## Plain-English explanation
+| Beginning of year | Long-term portfolio event |
+| --- | --- |
+| 2027 | Laura contributes **$300,000**. |
+| 2028 | Laura contributes **$150,000**. No other cash enters or leaves before 2033. |
+| 2031 | The team must communicate a credible range and confidence level for her possible 2033 facility contribution, including favorable and unfavorable market cases. |
+| 2033 | Establish the operating reserve, make the first **$50,000** payment, then consider a facility contribution while retaining financial flexibility. |
+| 2034–2042 | Pay **$50,000 at the beginning of each year**, nine further payments. |
 
-Laura invests $300,000 at the beginning of 2027 and $150,000 at the beginning of 2028. No further cash enters or leaves the long-term portfolio before 2033. Beginning in 2033, the portfolio must pay $50,000 at the beginning of each year through 2042. These ten fixed nominal payments total $500,000. Outside sponsors, grants, or fees cannot be counted on to meet them. WInS is a separate competition account with $300,000 virtual cash and no 2028 contribution.
+The two contributions total **$450,000**. The ten fixed nominal operating payments total **$500,000** and are **not inflation adjusted**. Outside sponsors, grants, or fees cannot be counted on to meet them. The facility contribution has **no predetermined required amount**. A payment due on a January 1 valuation date remains in the liability until it is actually paid.
 
-## Formal / technical definition
+The priorities are, in order:
 
-| Date | Long-term cash flow | Event |
-| --- | ---: | --- |
-| 2027-01-01 | +$300,000 | First contribution |
-| 2028-01-01 | +$150,000 | Second and last contribution before 2033 |
-| 2031 | $0 | Communicate a 2033 facility-contribution range and confidence level to prospective co-sponsors |
-| 2033-01-01 | −$50,000 | Establish operating reserve, make first payment, then determine optional facility contribution |
-| Each January 1, 2034–2041 | −$50,000 | Fixed operating payment |
-| 2042-01-01 | −$50,000 | Tenth and final operating payment |
+1. **Primary:** fund mandatory operations with high certainty.
+2. **Secondary:** maximize a responsible facility contribution.
+3. **Tertiary:** preserve financial flexibility.
+4. **Communication:** explain the 2031 range for the 2033 facility amount, its confidence level, and market dependence.
 
-At the beginning of 2033 the ordering is: protect all mandatory operations in an operating reserve; pay the first $50,000; then assess an optional facility contribution while preserving flexibility. The facility amount has no predetermined minimum. The operating payments are not inflation adjusted.
+WInS is a separate competition account: **$300,000 virtual starting cash**, no 2028 $150,000 addition. Its gains and losses never enter the 2027–2042 projection.
 
-Objective order: **primary**—fund the operating commitment with high certainty; **secondary**—maximize a responsible facility contribution; **tertiary**—preserve financial flexibility; **communication**—produce a credible 2031 range for the 2033 facility contribution, with confidence and favorable/unfavorable market context.
+## FRAME in plain English
 
-## Inputs
+**F**und the Floor · **R**isk only Surplus Capital · **A**llocate using Evidence · **M**odel and Monitor Uncertainty · **E**volve toward 2033.
 
-Only the case facts above, encoded as dated cash flows. The research target of 99% funding success is a configurable model assumption, not a client fact.
+The **Operating Floor** protects required payments. The **Surplus Growth Portfolio** may take more investment risk to enlarge a possible facility contribution. Mandatory and optional capital have different risk budgets. This is not a permanent 60/40, 70/30, or other preset allocation.
 
-## Outputs
+The **funded ratio** compares protected assets with the present value of remaining mandatory payments at the same date and under a stated discount basis. A ratio of one is an accounting comparison, not proof of high certainty. Later research may reduce growth risk as 2033 approaches or funding improves. A one-way de-risking ratchet would avoid automatically restoring risk after reaching a protection threshold; its triggers are not chosen yet.
 
-A validated long-term timeline, a nominal $450,000 contribution total, a nominal $500,000 operating commitment, and a separate WInS configuration.
+The authority order is **case facts → Goal Engine → strategic risk budget → Security Engine → portfolio construction and risk check → WInS → human decision**. A good security score cannot expand Laura's risk budget. Short WInS performance cannot set long-term expected returns.
 
-## Assumptions
+## Decision effect and current limits
 
-"Beginning of year" is represented as January 1. The payment on a valuation date is still due until recorded as paid. There are no assumed outside funding sources or added pre-2033 withdrawals.
-
-## Failure modes / limitations
-
-Using end-of-year timing understates the near-term funding need. Mixing WInS P&L into long-term wealth, adding inflation, or promising a fixed facility amount changes the case. A liability present value alone does not establish a safe reserve or funding probability.
-
-## How this affects an investment decision
-
-Every allocation must first protect operations. A facility contribution is considered only from responsible surplus after the reserve and first 2033 payment.
-
-## Implementation status
-
-The dated facts, exact-case validation, nominal totals, WInS separation, and deterministic 2033 pre/post-payment reconciliation are implemented. The flat-rate reserve proxy and V1 conditional PV coverage do not establish a reserve policy, a facility amount, or the probability of making every payment through 2042.
+At 2033, operations are protected before a facility amount is considered. The current flat-rate liability present value is an **analytical reserve proxy**, not an approved reserve investment, safety margin, or facility policy. The Goal Engine V1 estimates outcomes conditional on synthetic example inputs; it does not establish the probability that every payment through 2042 will be made. The provisional 99% funding target belongs to model research, not the official case.

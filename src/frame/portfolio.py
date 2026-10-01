@@ -1,4 +1,8 @@
-"""Validated immutable candidate weights; no allocation is recommended here."""
+"""The one active portfolio primitive: validated, immutable candidate weights.
+
+Construction, limits, and risk feedback remain future work; they do not need
+empty packages or contracts before their data and decisions are defined.
+"""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -10,7 +14,7 @@ WEIGHT_TOLERANCE = Decimal("0.000001")
 
 @dataclass(frozen=True)
 class PortfolioWeights:
-    """Copy and validate weights so callers cannot mutate a checked portfolio."""
+    """Copy weights so a caller cannot mutate a portfolio after validation."""
 
     weights: Mapping[str, Decimal]
 
@@ -26,4 +30,6 @@ class PortfolioWeights:
             raise ValueError("portfolio weights must be finite nonnegative Decimals")
         if abs(sum(self.weights.values(), Decimal(0)) - Decimal(1)) > WEIGHT_TOLERANCE:
             raise ValueError("portfolio weights must sum to one")
+        # frozen=True protects the attribute, but a plain nested dict would
+        # still be mutable. Copying also detaches us from the caller's dict.
         object.__setattr__(self, "weights", MappingProxyType(dict(self.weights)))

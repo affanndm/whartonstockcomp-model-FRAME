@@ -48,6 +48,8 @@ class ClientCase(BaseModel):
 
     @model_validator(mode="after")
     def validate_official_facts(self) -> "ClientCase":
+        # These checks deliberately repeat the official facts in code. The
+        # YAML is editable, but an edit must not silently rewrite Laura's case.
         if (self.year_zero, self.sponsor_year, self.residency_year) != (2027, 2031, 2033):
             raise ValueError("case years conflict with the verified competition facts")
         expected_contributions = (

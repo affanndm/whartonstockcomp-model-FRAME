@@ -2,7 +2,9 @@
 
 This repository supports Laura Gao's 2027–2042 competition case and the FRAME strategy: **Fund the Floor, Risk only Surplus Capital, Allocate using Evidence, Model and Monitor Uncertainty, Evolve toward 2033**. The mandatory $500,000 nominal operating commitment governs the risk budget; the 2033 facility contribution is optional and has no preset amount. WInS is a separate $300,000 virtual account.
 
-This release includes deterministic 2033 operating reconciliation and a conditional Gaussian Goal Engine V1 baseline. It does **not** establish payment success through 2042, recommend a reserve size, choose an asset allocation, screen securities, or trade. The `docs/` directory is the [system of record](docs/README.md); [AGENTS.md](AGENTS.md) gives the short working rules.
+This release includes deterministic 2033 operating reconciliation and a conditional Gaussian Goal Engine V1 baseline. It does **not** establish payment success through 2042, recommend a reserve size, choose an asset allocation, screen securities, or trade.
+
+Read the [case and strategy](docs/CASE_AND_OBJECTIVES.md), [Goal Engine method](docs/MODEL1_GOAL_ENGINE.md), [architecture and roadmap](docs/ARCHITECTURE.md), or [future implementation rules](docs/IMPLEMENTATION.md) as needed. [AGENTS.md](AGENTS.md) gives the short working rules.
 
 ## Setup (PowerShell, Python 3.12+)
 
@@ -38,18 +40,18 @@ The package uses NumPy, Pydantic, and PyYAML at runtime. No live data or credent
 .\.venv\Scripts\python.exe -m mypy
 ```
 
-## Layout
+## Find the code
 
 | Path | Role |
 | --- | --- |
 | `configs/case.yaml` | Official case facts, guarded by exact-value validation |
 | `configs/goal_model.yaml` | Labeled synthetic V1 inputs, separate from case facts |
-| Other `configs/` files | Unapproved future settings and data-source boundaries |
-| `src/frame/case` | Typed case, timeline, nominal totals, liability PV, 2033 reconciliation |
-| `src/frame/goal_engine` | Funded ratio, validated V1 assumptions, simulation, result contracts |
-| `src/frame/data`, `security_engine`, `portfolio`, `wins` | Provenance and later-stage boundaries; no fabricated models |
-| `docs/` | Objectives, methods, risk, workflow, engineering, and execution plan |
+| `src/frame/case` | Typed case, dated cash flows, liability PV, funded ratio, 2033 reconciliation |
+| `src/frame/goal_engine` | Validated V1 assumptions, Gaussian simulation, result contracts |
+| `src/frame/portfolio.py`, `provenance.py` | Current weight and source-metadata primitives |
+| `docs/` | Four focused guides: case, Goal Engine, architecture, future implementation |
 | `decisions/decision_log.csv` | Header-only human decision record |
-| `data/`, `research/`, `notebooks/`, `outputs/` | Source snapshots, memos, exploration, and future run artifacts |
 
-The next task is [Phase 2 financial validation](docs/EXECUTION_PLAN.md): review sourced asset-class assumptions and a real reserve basis, then evaluate sensitivity and Monte Carlo convergence before any policy recommendation.
+Future engines, market-data folders, research memos, notebooks, and outputs will be added when their inputs and actual use exist. The [architecture map](docs/ARCHITECTURE.md) shows which file to open for each calculation or failure.
+
+The next task is [Phase 2 financial validation](docs/ARCHITECTURE.md): review sourced asset-class assumptions and a real reserve basis, then evaluate sensitivity and Monte Carlo convergence before any policy recommendation.
