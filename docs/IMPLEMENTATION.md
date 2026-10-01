@@ -1,6 +1,6 @@
 # Future implementation: securities, portfolio, data, and WInS
 
-These layers are **planned**, not operational. Build each when it improves a real client or investment decision and after Model 1 supplies an approved strategic risk budget. The only current portfolio primitive is validated weights; the only current data primitive is a provenance schema. No security score, backtest, portfolio optimizer, or order sender exists.
+These layers are **planned**, not operational. Build each when it improves a real client or investment decision and after Model 1 supplies an approved strategic risk budget. Candidate weights are checked inside the Gaussian model. Data adapters and provenance infrastructure are deferred. No security score, backtest, portfolio optimizer, or order sender exists.
 
 ## Model 2: Security Research Engine
 
@@ -16,7 +16,7 @@ Output should eventually be a dated shortlist with security identifiers, raw/nor
 
 Every external observation should carry source name and URL/API identifier, retrieval timestamp, effective/as-of date, publication or release timestamp where relevant, **availability timestamp**, security/entity identifier, and transformation version/notes. These dates have different meanings: a company's fiscal period can end long before a filing becomes public. A historical feature is eligible only when `available_at <= decision_at`.
 
-Store raw provider snapshots unchanged; derive reproducible interim and processed data. Never silently forward-fill, repair, or drop missing values. Record corporate actions, identifier changes, vendor revisions, and source licenses. No provider or imputation policy is selected yet. `frame.provenance.DataProvenance` defines the minimal current metadata; add storage directories and adapters only when real data arrives. **Look-ahead bias is a critical defect.**
+Store raw provider snapshots unchanged; derive reproducible interim and processed data. Never silently forward-fill, repair, or drop missing values. Record corporate actions, identifier changes, vendor revisions, and source licenses. No provider or imputation policy is selected yet. No source metadata schema or tracking pipeline is implemented. Add data storage and adapters only when a concrete experiment needs real data. **Look-ahead bias is a critical defect.**
 
 ## Portfolio construction and risk feedback
 
@@ -30,4 +30,4 @@ WInS is an implementation laboratory and Trading Note evidence source, not a six
 
 Proposed order → quantitative and data-quality review → fundamental review → valuation → portfolio fit → team discussion → approve/reject → record → **manual execution if approved** → later review. Monitor positions, allocation, concentration, thesis breaks, and rebalancing. Process lessons may refine the IPS; realized WInS P&L does not become long-term projection data.
 
-`decisions/decision_log.csv` intentionally has headers only. Its fields are `decision_id`, `timestamp`, `security`, `action`, `proposed_weight`, `strategic_sleeve`, `quantitative_evidence`, `fundamental_thesis`, `valuation_thesis`, `variant_perception`, `major_risks`, `portfolio_effect`, `thesis_break_conditions`, `team_decision`, `later_review`, and `lesson`. Record rejected securities and strategies too. Keep the original thesis after outcomes are known; link larger dated memos when real research begins. A CSV supports the process but cannot replace human governance.
+A decision tracker is deferred until real securities research or WInS decisions begin. Future human decisions should retain the original thesis, risks, approval or rejection, and later review. These requirements do not create an active CSV scaffold.
