@@ -1,6 +1,5 @@
 # SYNTHETIC EXAMPLE ONLY. This is research input, separate from case.yaml.
 # No return, allocation, or discount input below is approved policy.
-configuration_id: synthetic_gaussian_v1_example
 assumptions_status: synthetic_example
 simulation:
   # Six annual returns are drawn for 2027-2032; 2033 is evaluated before payment.

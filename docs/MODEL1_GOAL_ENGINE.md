@@ -4,7 +4,7 @@
 
 Model 1 studies how much **asset-class** risk Laura can responsibly take while protecting mandatory operations. It governs the security and portfolio layers. The current V1 is a transparent research baseline, **not** a risk-budget authorization or a forecast.
 
-Inputs come from the exact [case](CASE_AND_OBJECTIVES.md) and a separate model configuration. `configs/goal_model.yaml` contains **synthetic example** returns, volatility, correlation, candidate weights, and discount rate. Its 99% success target is provisional; future policy work must compare at least 97.5%, 99%, and 99.5% with reviewed assumptions.
+Inputs come from the exact [case](CASE_AND_OBJECTIVES.md) and a separate model configuration. `configs/gaussian_baseline.yaml` contains **synthetic example** returns, volatility, correlation, candidate weights, and discount rate. Its 99% success target is provisional; future policy work must compare at least 97.5%, 99%, and 99.5% with reviewed assumptions.
 
 ## Deterministic foundation (V0)
 
@@ -41,7 +41,7 @@ The correlation matrix must be finite, square, symmetric, unit-diagonal, and pos
 
 ## Results and meaning
 
-V1 reports 2033 wealth and potential-surplus means, medians, and quantiles; the flat-rate reserve proxy; the fraction of paths with `W >= P + L`; and the fraction with positive potential surplus. Result metadata includes seed, path count, asset weights, case/configuration hashes, NumPy version, method, and assumption status. Annual holdings and raw path outcomes remain in memory; no large output is committed automatically. Quantiles use NumPy's linear interpolation.
+V1 reports 2033 wealth and potential-surplus means, medians, and quantiles; the flat-rate reserve proxy; the fraction of paths with `W >= P + L`; and the fraction with positive potential surplus. The Gaussian experiment writes summary.json and paths.npz, including annual holdings, return draws, and terminal outcomes. The summary includes seed, path count, asset weights, method, and assumption status; hashes and environment tracking are omitted. Models, pipelines, and outputs remain experimental and unvalidated. Quantiles use NumPy's linear interpolation.
 
 The field named *operating funding success rate* means **2033 PV reserve-proxy coverage frequency conditional on configured assumptions**. It is **not** the probability of actually paying every 2033–2042 obligation. V1 does not model investment of the reserve after 2033, liquidity, later reinvestment rates, or execution. A 2031 sponsor range and final facility distribution are also future work.
 
@@ -54,10 +54,10 @@ The field named *operating funding success rate* means **2033 PV reserve-proxy c
 | Gaussian tails and returns below −100% | Treat V1 as a baseline; compare heavy-tail methods and explicit stress cases later. Never silently clip returns. |
 | Limited history and parameter uncertainty | Report sample limits, Monte Carlo convergence, and alternative assumptions. |
 | PV coverage mistaken for ten-payment success | Specify a real reserve asset/discount basis and validate later payment funding. |
-| False precision or overfitting | Keep seeds/config hashes, report decision-relevant precision, and require simpler baselines to earn complexity. |
+| False precision or overfitting | Keep explicit assumptions and seeds, report decision-relevant precision, and require simpler baselines to earn complexity. |
 
-Software regression checks cover timing, manual zero-return paths, value conservation, seed reproducibility, matrix validity, and reuse of the 2033 function. They do **not** validate a market assumption. Monte Carlo estimates outcomes **conditional on assumptions**; it does not predict the future. Backtests will not prove future returns.
+Dedicated regression tests and validation tooling are currently deferred. The model retains input and numerical checks; those checks do **not** validate the pipeline, outputs, or market assumptions. Monte Carlo estimates outcomes **conditional on assumptions**; it does not predict the future. Backtests will not prove future returns.
 
 ## What comes next
 
-Before recommending policy, complete Phase 2's financial review: sourced asset-class inputs, reserve basis, threshold sensitivity, and convergence. Later methods remain separate and unimplemented: **V2** Student-t/heavy-tail exploration; **V3** historical block bootstrap; **V4** deterministic stress scenarios; **V5** parameter uncertainty; **V6** dynamic policy search. Only then compare static, time-based, funded-status, and combined ratchet policies. The possible downside facility objective is not approved yet.
+Before recommending policy, complete the financial review: sourced asset-class inputs, reserve basis, threshold sensitivity, and convergence. Later methods remain separate and unimplemented: **V2** Student-t/heavy-tail exploration; **V3** historical block bootstrap; **V4** deterministic stress scenarios; **V5** parameter uncertainty; **V6** dynamic policy search. Only then compare static, time-based, funded-status, and combined ratchet policies. The possible downside facility objective is not approved yet.
