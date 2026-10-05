@@ -1,0 +1,60 @@
+# All settings below are provisional research/model choices, not case facts.
+data:
+  as_of: '2026-10-03' # Information cutoff; update consciously before refreshing.
+  history_start: '1980-01-31' # Consistent Svensson era; no missing-month imputation.
+  cache: data # Raw snapshots and one manifest; downloads need --refresh-data.
+simulation:
+  safe_sleeve: deadline_treasury # Unmatched conservative claim matures before first bill; locked bridge cash thereafter.
+  safe_sleeve_sensitivity: [rolling_cash] # Challenge surplus results with an unmatched rolling short-rate proxy.
+  yield_bounds: [-0.02, 0.25] # Provisional continuous bounded-yield support; no clipped observations.
+  yield_bound_sensitivity: [[-0.01, 0.20], [-0.03, 0.30]] # Challenge state-dependent rate volatility.
+  seed: 2027 # Candidate comparisons share paths; validation uses seed+100000.
+  quick_paths: 1024 # Enough all-success paths to test a 99.5% hurdle in six worlds.
+  quick_validation_paths: 3000 # Development evidence, not final certainty.
+  full_paths: 4096 # Common training paths per stochastic world.
+  full_validation_paths: 20000 # Fresh paths per world, separate from optimization.
+  block_lengths: [3, 6, 12] # Central 6; others challenge finalist sensitivity.
+  central_block_length: 6 # Prespecified primary bootstrap length.
+  student_t_df: 5 # Fat-tail challenger choice, not an estimated case fact.
+  student_t_df_sensitivity: [3, 8] # Historical marginal fit near five; challenge heavier/thinner tails.
+  tail_bound: 8 # Conditional t innovations within +/-8 historical standard deviations.
+  tail_bound_sensitivity: [6, 10] # Explicit finite-tail uncertainty, never silent clipping.
+  history_start_sensitivity: ['2000-01-31'] # Challenge covariance/tails with a recent calibration era.
+  parameter_resamples: 3 # Joint block resamples of residuals estimate covariance uncertainty.
+  walk_forward_paths: 1024 # Expanding-prefix policy selection before historical returns.
+  walk_forward_step_months: 12 # Annual prefix-estimated selections; monthly fixed-policy replays separately.
+  minimum_calibration_months: 120 # Ten prior years before a historical model is estimated.
+  convergence_seeds: [402027, 502027] # Independent batches check tail and median stability.
+  diagnostic_paths: 4000 # Shared subsets for execution/local-parameter checks; no final safety certification.
+  sponsor_paths: 3000 # Conditional 2031->2033 continuations per state and world.
+policy:
+  funding_rules: [full_current_floor, contribution_aware] # Compare immediate full matching with inflow-aware PLANNING; never book future cash as secured.
+  rebalance_months: 3 # Quarterly decisions, monthly markets; deposits trigger a decision.
+  transaction_cost_bps: 10 # Per dollar bought OR sold, including safe assets and Floor purchases.
+  rebalance_sensitivity: [1, 3, 6] # Monthly/quarterly/semiannual on identical market paths.
+  transaction_cost_sensitivity: [0, 10, 25] # Per traded dollar; tested on identical paths.
+  static_growth: [0.0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0] # Fractions of SURPLUS, not total wealth.
+  base_growth: [0.25, 0.5, 0.75, 1.0] # Maximum fraction of genuine risk capital in equity.
+  time_derisk: [0.0, 0.25, 0.5] # Reduction in surplus risk appetite over six years.
+  risk_capacity_target: [0.15, 0.3, 0.6] # Surplus/Floor ratio at which full appetite applies.
+assumptions:
+  funding_required: 0.99 # PROVISIONAL; official case says high degree of certainty.
+  funding_sensitivity: [0.975, 0.99, 0.995] # Re-select policy at each threshold.
+  require_stress_funding: true # Additional gate: ten stresses at three sampled starting curves pass.
+  equivalence_dollars: 500 # Prefer a simpler policy within this CVaR score tolerance.
+  downside_guardrail_retentions: [1.0, 0.9, 0.8] # Illustrative CVaR retention versus zero-growth; client preference unapproved.
+  worlds: # Nominal TOTAL-return arithmetic anchor = current monthly Treasury effective yield + ERP.
+    conservative: {annual_equity_risk_premium: 0.02, equity_volatility_scale: 1.15}
+    base: {annual_equity_risk_premium: 0.0414, equity_volatility_scale: 1.0} # Sep 2026 implied ERP cross-check; not truth.
+    favorable: {annual_equity_risk_premium: 0.06, equity_volatility_scale: 0.9}
+  facility_alpha_examples: [0.6, 0.7, 0.8] # Illustrations only; no approved facility rule.
+  sponsor_quantiles: [0.1, 0.5, 0.9] # Illustrative range and representative 2031 states.
+stresses: # GFC-like drawdown and 2022-like joint pressure, not exact event replays.
+  crash_drawdown: -0.4 # Six-month peak-to-trough equity shock.
+  background_annual_return: 0.065 # Base geometric drift outside forced shocks.
+  recovery_annual_return: 0.08 # Early-crash recovery assumption.
+  slow_recovery_annual_return: 0.0 # No recovery after the initial crash.
+  low_annual_return: 0.0 # Six weak years.
+  rate_shock: 0.025 # +/-250 basis points in continuous zero yields.
+  joint_pressure_equity_return: -0.2 # One-year decline coupled with higher yields.
+output: outputs # Generated evidence; previous runs are kept in dated subdirectories.

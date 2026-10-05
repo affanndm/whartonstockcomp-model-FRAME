@@ -1,1 +1,1 @@
-"""Shared case, liability, and Gaussian calculations for FRAME experiments."""
+"""Experimental liability-first asset allocation, independent of securities and WInS."""
