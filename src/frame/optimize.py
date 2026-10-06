@@ -8,9 +8,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.stats import beta, binom
+from scipy.stats import beta, binom, norm
 
-from frame.case import OBLIGATIONS, OPENING_DATE, SPONSOR_MONTH
+from frame.case import CONTRIBUTIONS, OBLIGATIONS, OPENING_DATE, SPONSOR_MONTH
 from frame.data import YIELD_COLUMNS
 from frame.floor import (
     Array,
@@ -45,35 +45,43 @@ def summarize(outcome: Outcome, alpha: float = 0.05) -> dict:
     if not np.isfinite(values).all() or count == 0:
         raise ValueError("invalid outcome sample")
     levels = [0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95]
-    quantiles = np.quantile(values, levels)
+    excluded = outcome.excluded_probability
+    retained = 1 - excluded
+    quantiles = np.array(
+        [0.0 if q <= excluded else np.quantile(values, (q - excluded) / retained) for q in levels]
+    )
     ordered = np.sort(values)
-    mass = 0.1 * count
+    mass = max(0.1 - excluded, 0) * count / retained
     whole = int(mass)
     remainder = mass - whole
     tail_sum = ordered[:whole].sum() + (remainder * ordered[whole] if remainder > 0 else 0)
     successes = int(outcome.funded.sum())
     # Influence-function precision is conditional on the simulated world. It
     # cannot quantify whether our return or curve model is right.
-    q10 = float(np.quantile(values, 0.1))
-    influence = q10 + np.minimum(values - q10, 0) / 0.1
+    q10 = float(quantiles[1])
+    influence = q10 + retained * np.minimum(values - q10, 0) / 0.1
     return {
         "paths": count,
-        "funding_success": successes / count,
-        "funding_lower_bound": lower_funding_bound(successes, count, alpha),
+        "funding_success": retained * successes / count,
+        "retained_state_simulated_funding_success": successes / count,
+        "excluded_opening_probability": excluded,
+        "funding_lower_bound": retained * lower_funding_bound(successes, count, alpha),
         **{
             f"q{round(level * 100):02d}": float(value) for level, value in zip(levels, quantiles, strict=True)
         },
-        "cvar10": float(tail_sum / mass),
-        "mean_surplus": float(values.mean()),
+        "cvar10": float(tail_sum * retained / count / 0.1),
+        "mean_surplus": float(retained * values.mean()),
         "cvar10_mc_standard_error": float(influence.std(ddof=1) / np.sqrt(count)) if count > 1 else None,
         "quantile_mc_intervals_95": {
-            f"q{round(q * 100):02d}": [
-                float(ordered[max(0, int(binom.ppf(0.025, count, q)) - 1)]),
-                float(ordered[min(count - 1, int(binom.ppf(0.975, count, q)))]),
+            f"q{round(q * 100):02d}": [0.0, 0.0]
+            if q <= excluded
+            else [
+                float(ordered[max(0, int(binom.ppf(0.025, count, max(q - excluded, 0) / retained)) - 1)]),
+                float(ordered[min(count - 1, int(binom.ppf(0.975, count, max(q - excluded, 0) / retained)))]),
             ]
             for q in (0.1, 0.5)
         },
-        "probability_surplus_positive": float(np.mean(values > 0)),
+        "probability_surplus_positive": float(retained * np.mean(values > 0)),
         "average_growth_exposure": float(outcome.average_growth.mean()),
         "max_operating_shortfall": float(outcome.shortfall.max()),
         "mean_final_coverage": float(outcome.final_coverage.mean()),
@@ -242,7 +250,12 @@ def objective_views(
 
 
 def select(
-    rows: list[dict], required: float, *, require_stresses: bool = True, equivalence_dollars: float = 500
+    rows: list[dict],
+    required: float,
+    *,
+    require_stresses: bool = True,
+    equivalence_dollars: float = 500,
+    point_frontier: bool = True,
 ) -> dict | None:
     """Constraint first; maximize worst-world CVaR10, preferring simple nearby scores.
 
@@ -251,7 +264,17 @@ def select(
     """
     if not 0 < required < 1 or equivalence_dollars < 0:
         raise ValueError("invalid funding threshold or score tolerance")
-    feasible = pareto_frontier(rows, required, require_stresses=require_stresses)
+    feasible = (
+        pareto_frontier(rows, required, require_stresses=require_stresses)
+        if point_frontier
+        else [
+            r
+            for r in rows
+            if r["worst_funding_lower_bound"] >= required
+            and (r["stress_pass"] or not require_stresses)
+            and r.get("uncertainty_status") != "clearly_dominated"
+        ]
+    )
     if not feasible:
         return None
     best = max(row["robust_cvar10"] for row in feasible)
@@ -324,23 +347,221 @@ def minimum_paths(required: float, world_count: int, family_alpha: float = 0.05)
     return ceil(np.log(family_alpha / world_count) / np.log(required))
 
 
-def paired_cvar_comparison(first: Outcome, second: Outcome) -> dict:
-    """Paired conditional Monte Carlo precision; both policies must share paths."""
-    if first.surplus.shape != second.surplus.shape or len(first.surplus) < 2:
-        raise ValueError("paired comparison requires aligned paths")
-    a, b = summarize(first), summarize(second)
-    influences = []
-    for values in (first.surplus, second.surplus):
-        q = np.quantile(values, 0.1)
-        influences.append(q + np.minimum(values - q, 0) / 0.1)
-    difference = a["cvar10"] - b["cvar10"]
-    se = float((influences[0] - influences[1]).std(ddof=1) / np.sqrt(len(first.surplus)))
-    return {
-        "cvar10_difference": difference,
-        "paired_mc_standard_error": se,
-        "approximate_95_percent_interval": [difference - 1.96 * se, difference + 1.96 * se],
-        "meaning": "first minus second; conditional simulation noise, not model uncertainty",
+def paired_comparison(first: Outcome, second: Outcome, replications: int, seed: int) -> dict:
+    """First-minus-second paired path bootstrap, never independent resampling.
+
+    Partitioning avoids sorting huge path arrays repeatedly. Fractional tail
+    mass and NumPy's linear quantile convention match summarize(). Bootstrap
+    intervals measure finite simulation error only, conditional on this world.
+    """
+    a, b = first.surplus, second.surplus
+    if a.shape != b.shape or len(a) < 20 or replications < 100:
+        raise ValueError("paired bootstrap needs aligned paths and sufficient replications")
+    n = len(a)
+    if first.excluded_probability != second.excluded_probability:
+        raise ValueError("paired outcomes must share excluded-state mass")
+    excluded = first.excluded_probability
+    retained = 1 - excluded
+    probabilities = tuple(max(q - excluded, 0) / retained for q in (0.1, 0.5))
+    positions = [
+        (int(np.floor(q * (n - 1))), int(np.ceil(q * (n - 1))), q * (n - 1) % 1) for q in probabilities
+    ]
+    mass = n * max(0.1 - excluded, 0) / retained
+    whole = int(mass)
+    kth = sorted({whole, *[i for low, high, _ in positions for i in (low, high)]})
+
+    def metrics(values: Array) -> Array:
+        ordered = np.partition(values, kth, axis=-1)
+        quantiles = [
+            np.zeros(ordered.shape[:-1])
+            if q <= excluded
+            else ordered[..., low] * (1 - fraction) + ordered[..., high] * fraction
+            for q, (low, high, fraction) in zip((0.1, 0.5), positions, strict=True)
+        ]
+        tail = (ordered[..., :whole].sum(axis=-1) + (mass - whole) * ordered[..., whole]) * retained / n / 0.1
+        return np.stack((quantiles[0], tail, quantiles[1]), axis=-1)
+
+    differences = np.empty((replications, 3))
+    rng = np.random.default_rng(seed)
+    for offset in range(0, replications, 16):
+        count = min(16, replications - offset)
+        indices = rng.integers(0, n, (count, n))
+        differences[offset : offset + count] = metrics(a[indices]) - metrics(b[indices])
+    points = metrics(a) - metrics(b)
+    baseline_median = float(metrics(b)[2])
+    result = {}
+    for index, name in enumerate(("q10", "cvar10", "median")):
+        interval = np.quantile(differences[:, index], [0.025, 0.975])
+        difference = float(points[index])
+        result[name] = {
+            "difference_dollars": difference,
+            "paired_standard_error": float(differences[:, index].std(ddof=1)),
+            "paired_interval_95": interval.tolist(),
+            "statistically_unresolved": bool(interval[0] <= 0 <= interval[1]),
+            "percent_opening_wealth": difference / CONTRIBUTIONS[0].amount * 100,
+            "percent_total_contributions": difference / sum(c.amount for c in CONTRIBUTIONS) * 100,
+            "percent_baseline_median_surplus": None
+            if baseline_median == 0
+            else difference / baseline_median * 100,
+        }
+    positive = int(np.sum(first.funded & ~second.funded))
+    negative = int(np.sum(second.funded & ~first.funded))
+
+    # A zero-discordance bootstrap would falsely imply EXACT equal true funding
+    # probabilities. Exact marginal discordance bounds instead stay nonzero.
+    def upper(count: int) -> float:
+        return 1 - lower_funding_bound(n - count, n, 0.0125)
+
+    result["funding"] = {
+        "difference": retained * (positive - negative) / n,
+        "discordant_paths": positive + negative,
+        "paired_difference_interval_95_conservative": [
+            retained * (lower_funding_bound(positive, n, 0.0125) - upper(negative)),
+            retained * (upper(positive) - lower_funding_bound(negative, n, 0.0125)),
+        ],
     }
+    for name, first_values, second_values in (
+        ("mean_surplus", a, b),
+        ("transaction_costs", first.total_costs, second.total_costs),
+        ("turnover", first.gross_turnover, second.gross_turnover),
+    ):
+        values = np.asarray(first_values if first_values is not None else np.zeros(n)) - np.asarray(
+            second_values if second_values is not None else np.zeros(n)
+        )
+        if name == "mean_surplus":
+            values = retained * values
+        delta, se = float(values.mean()), float(values.std(ddof=1) / np.sqrt(n))
+        result[name] = {
+            "difference_dollars": delta,
+            "paired_standard_error": se,
+            "paired_interval_95": [delta - 1.96 * se, delta + 1.96 * se],
+            "conditioning": "excluded states assigned zero surplus"
+            if name == "mean_surplus"
+            else "retained modeled states; implementation costs in excluded states are unknown",
+        }
+    return {
+        "paths": n,
+        "bootstrap_replications": replications,
+        "bootstrap_seed": seed,
+        "metrics": result,
+        "meaning": "conditional finite-simulation uncertainty; first minus second, SAME resampled path indices; no real-world uncertainty claim",
+    }
+
+
+def paired_policy_evidence(
+    policies: list[Policy], worlds: dict[str, MarketPaths], config: dict, seed: int
+) -> dict:
+    """Prespecified 0/5/10 pairs plus dynamic-frontier comparisons to those references."""
+    by_name = {p.name: p for p in policies}
+    pairs = []
+    for rule in ("full_current_floor", "contribution_aware"):
+        reference = [
+            p
+            for p in policies
+            if p.kind == "static" and p.funding_rule == rule and p.base_growth in (0, 0.05, 0.1)
+        ]
+        pairs.extend((a.name, b.name) for a in reference for b in reference if a.base_growth > b.base_growth)
+        pairs.extend(
+            (a.name, b.name)
+            for a in policies
+            if a.kind == "frame" and a.funding_rule == rule
+            for b in reference
+        )
+    # Funding timing has no structural operating-equivalence claim, because
+    # the alternatives lock different 2027 nominal coverage.
+    pairs.extend(
+        (a.name, b.name)
+        for a in policies
+        for b in policies
+        if a.kind == b.kind == "static"
+        and a.base_growth == b.base_growth
+        and a.base_growth in (0, 0.05, 0.1)
+        and a.funding_rule == "contribution_aware"
+        and b.funding_rule == "full_current_floor"
+    )
+    output = {}
+    for world_index, (name, market) in enumerate(worlds.items()):
+        outcomes = {p.name: simulate(p, market) for p in policies}
+        for first, second in pairs:
+            key = f"{first} minus {second}"
+            row = paired_comparison(
+                outcomes[first],
+                outcomes[second],
+                config["simulation"]["paired_bootstrap_replications"],
+                seed + world_index,
+            )
+            row["practical_materiality_diagnostic"] = {
+                "dollars": config["assumptions"]["equivalence_dollars"],
+                "meaning": "diagnostic only; not a client utility or statistical equivalence proof",
+            }
+            p, q = by_name[first], by_name[second]
+            row["operating_cashflow_structural_equivalence"] = (
+                p.funding_rule == q.funding_rule == "full_current_floor"
+                and p.rebalance_months == q.rebalance_months
+                and p.transaction_cost_bps == q.transaction_cost_bps
+                and p.floor_price_buffer_bps == q.floor_price_buffer_bps
+            )
+            output.setdefault(key, {"policies": [first, second], "worlds": {}})["worlds"][name] = row
+        print(f"Paired uncertainty: {name}, {len(pairs)} comparisons", flush=True)
+    return output
+
+
+def uncertainty_frontier(rows: list[dict], evidence: dict, required: float, materiality: float) -> list[dict]:
+    """Retain estimated dominance unless paired evidence establishes a clear witness.
+
+    This conservative witness test requires nonnegative downside intervals in
+    EVERY core world and central-median evidence, plus a material improvement.
+    Funding equivalence is structural only for identical full-Floor execution
+    rules: before coverage=1 neither policy can expose mandatory capital.
+    Unmatched contribution-aware funding is never granted this equivalence.
+    Conservative Bonferroni normal intervals use the paired-bootstrap SE;
+    reported marginal intervals alone are not a simultaneous dominance proof.
+    """
+    estimated = pareto_frontier(rows, required)
+    estimated_names = {r["policy"]["name"] for r in estimated}
+    feasible = [r for r in rows if r["worst_funding_lower_bound"] >= required and r["stress_pass"]]
+    by_name = {r["policy"]["name"]: r for r in feasible}
+    family_tests = max(1, sum(len(p["worlds"]) * 3 for p in evidence.values()))
+    critical = float(norm.ppf(1 - 0.05 / family_tests))
+    for row in feasible:
+        name = row["policy"]["name"]
+        status = (
+            "non_dominated" if name in estimated_names else "estimated_dominated_statistically_unresolved"
+        )
+        witnesses = []
+        for comparison in evidence.values():
+            first, second = comparison["policies"]
+            if first not in by_name or second not in by_name or name not in (first, second):
+                continue
+            direction = 1 if name == second else -1
+            rival = first if direction == 1 else second
+            comparisons = comparison["worlds"]
+            if not all(v["operating_cashflow_structural_equivalence"] for v in comparisons.values()):
+                continue
+            intervals = []
+            for world, item in comparisons.items():
+                for metric in ("q10", "cvar10"):
+                    metric_row = item["metrics"][metric]
+                    low = metric_row["difference_dollars"] - critical * metric_row["paired_standard_error"]
+                    high = metric_row["difference_dollars"] + critical * metric_row["paired_standard_error"]
+                    intervals.append((low, high) if direction == 1 else (-high, -low))
+                if world == row["central_environment"].removeprefix("primary/"):
+                    metric_row = item["metrics"]["median"]
+                    low = metric_row["difference_dollars"] - critical * metric_row["paired_standard_error"]
+                    high = metric_row["difference_dollars"] + critical * metric_row["paired_standard_error"]
+                    intervals.append((low, high) if direction == 1 else (-high, -low))
+            if (
+                intervals
+                and all(low >= 0 for low, _ in intervals)
+                and any(low > materiality for low, _ in intervals)
+            ):
+                witnesses.append(rival)
+        row["uncertainty_status"] = "clearly_dominated" if witnesses else status
+        row["clear_dominance_witnesses"] = witnesses
+        row["dominance_interval_method"] = (
+            "Bonferroni normal intervals using paired-bootstrap SE across all reported paired metrics; conservative conditional witness, not universal dominance"
+        )
+    return [r for r in feasible if r["uncertainty_status"] != "clearly_dominated"]
 
 
 def market_options(config: dict, *, conditional: bool = False) -> dict:
@@ -350,8 +571,11 @@ def market_options(config: dict, *, conditional: bool = False) -> dict:
         "safe_sleeve": sim["safe_sleeve"],
         "yield_bounds": tuple(sim["yield_bounds"]),
         "maturity_leads": np.asarray(sim["maturity_leads"]) if "maturity_leads" in sim else None,
-        "lead_months": 0 if conditional else sim.get("lead_months", 0),
-        "lead_last_fraction": sim.get("lead_last_fraction", 1.0),
+        "opening_changes": None
+        if conditional or "opening_curve_file" not in sim
+        else pd.read_csv(sim["opening_curve_file"]).to_numpy(),
+        "return_base_rf": sim.get("return_base_rf"),
+        "rate_pass_through": sim.get("rate_pass_through", 1.0),
     }
 
 
@@ -484,7 +708,11 @@ def validate_finalists(
         alpha = 0.05 * len(worlds) / (len(policies) * world_count)
         names = [f"{spec['label']}/{name}" for name in worlds]
         if spec["category"] == "core":
-            core_names.extend(names)
+            core_names.extend(
+                name
+                for name in names
+                if config["simulation"].get("parametric_role", "core") == "core" or "/bootstrap/" in name
+            )
         for policy in policies:
             result = evaluate(policy, worlds, stresses if i == 0 else {}, alpha)
             rows[policy.name]["worlds"].update(
@@ -622,12 +850,22 @@ def walk_forward(policies: list[Policy], panel: pd.DataFrame, config: dict, seed
         leads = historical_maturity_leads([start_date])[0]
         options = market_options(config, conditional=True)
         options["maturity_leads"] = leads
+        options["return_base_rf"] = float(np.expm1(curve[9]))
+        # A constant, prespecified 2/4/6% historical ERP scenario menu is a
+        # TEAM assumption, not today's observed 4.14% Damodaran estimate.
+        # Today's valuation evidence must not enter historical calibrations.
+        historical_worlds = {
+            name: {**value, "annual_equity_risk_premium": premium}
+            for (name, value), premium in zip(
+                config["assumptions"]["worlds"].items(), (0.02, 0.04, 0.06), strict=True
+            )
+        }
         worlds, _ = generate_worlds(
             panel.iloc[:i],
             curve,
             sim["walk_forward_paths"],
             seed + j,
-            config["assumptions"]["worlds"],
+            historical_worlds,
             sim["central_block_length"],
             sim["student_t_df"],
             sim["tail_bound"],
@@ -660,6 +898,8 @@ def walk_forward(policies: list[Policy], panel: pd.DataFrame, config: dict, seed
             "start": str(start_date.date()),
             "calibration_end": str(panel.index[i - 1].date()),
             "calibration_months": i,
+            "forward_worlds": historical_worlds,
+            "historical_world_convention": "prespecified constant ERP scenarios; no current implied-ERP observation enters historical decisions",
             "objective_views": views,
             "realized": outcomes,
             "status": "evaluated" if outcomes else "no feasible policy from prior calibration",
@@ -713,6 +953,36 @@ def sponsor_ranges(
             start_month=SPONSOR_MONTH,
             **market_options(config, conditional=True),
         )
+        core_names = list(worlds)
+        # Conditional refits use the ACTUAL 2031 curve and holdings; neither the
+        # 2027 opening distribution nor a fresh $300k enters this continuation.
+        extra = [
+            {"label": f"refit_{i}", "parameter_seed": 77311 + i, "methods": ("student_t",)}
+            for i in range(min(3, config["simulation"].get("parameter_resamples", 0)))
+        ]
+        extra.append(
+            {"label": "partial_rate_pass_through", "rate_pass_through": 0.5, "methods": ("bootstrap",)}
+        )
+        extra.append({"label": "no_rate_pass_through", "rate_pass_through": 0.0, "methods": ("bootstrap",)})
+        for scenario in extra:
+            label = scenario["label"]
+            options = {
+                **market_options(config, conditional=True),
+                **{key: value for key, value in scenario.items() if key != "label"},
+            }
+            additional, _ = generate_worlds(
+                panel,
+                initial.curve,
+                config["simulation"]["sponsor_paths"],
+                seed + index,
+                config["assumptions"]["worlds"],
+                config["simulation"]["central_block_length"],
+                config["simulation"]["student_t_df"],
+                config["simulation"]["tail_bound"],
+                start_month=SPONSOR_MONTH,
+                **options,
+            )
+            worlds.update({f"{label}/{name}": market for name, market in additional.items()})
         outcomes = {name: simulate(policy, market, initial=initial) for name, market in worlds.items()}
         summaries = {name: summarize(outcome, 0.05 / len(worlds)) for name, outcome in outcomes.items()}
         # Compare conservative lower ranges at 5%, 10%, and 25%, instead of
@@ -737,6 +1007,26 @@ def sponsor_ranges(
                 "state_unmatched_safe_assets": float(initial.safe_assets),
                 "state_signed_surplus_capacity": float(wealth[pick] - pv[pick]),
                 "locked_coverage": float(initial.coverage),
+                "core_range_q10_q90": [
+                    min(summaries[name]["q10"] for name in core_names),
+                    max(summaries[name]["q90"] for name in core_names),
+                ],
+                "uncertainty_range_q10_q90": [
+                    min(row["q10"] for row in summaries.values()),
+                    max(row["q90"] for row in summaries.values()),
+                ],
+                "continuation_world_count": len(worlds),
+                "commitment_delivery_and_flexibility": {
+                    label: {
+                        "worst_operating_funding": min(s["funding_success"] for s in summaries.values()),
+                        "worst_commitment_delivery_probability": 1 - risks[label],
+                        "worst_median_retained_flexibility": min(
+                            float(np.median(np.maximum(outcome.surplus - amount, 0)))
+                            for outcome in outcomes.values()
+                        ),
+                    }
+                    for label, amount in commitments.items()
+                },
                 "worlds": summaries,
                 "conservative_range_q10_to_q90": [
                     min(row["q10"] for row in summaries.values()),
@@ -815,23 +1105,34 @@ def execution_and_stability(policies: list[Policy], worlds: dict[str, MarketPath
             m.start_month,
             safe_sleeve="rolling_cash",
             maturity_leads=m.maturity_leads,
+            excluded_opening_probability=m.excluded_opening_probability,
         )
         for name, m in sample.items()
     }
+
+    def evaluation(policy: Policy, market: dict) -> dict:
+        row = evaluate(policy, market, {})
+        if config["simulation"].get("parametric_role") == "challenger":
+            aggregate(row, [name for name in market if name.startswith("bootstrap/")])
+        return row
+
     for policy in policies:
-        base = evaluate(policy, sample, {})
+        base = evaluation(policy, sample)
+        baseline_outcomes = {name: simulate(policy, m) for name, m in sample.items()}
         variants = {(f, policy.transaction_cost_bps) for f in config["policy"]["rebalance_sensitivity"]}
         variants.update(
             (policy.rebalance_months, c) for c in config["policy"]["transaction_cost_sensitivity"]
         )
         execution = []
         for frequency, cost in sorted(variants):
-            row = evaluate(replace(policy, rebalance_months=frequency, transaction_cost_bps=cost), sample, {})
+            alternative = replace(policy, rebalance_months=frequency, transaction_cost_bps=cost)
+            row = evaluation(alternative, sample)
             execution.append(
                 {
                     "rebalance_months": frequency,
                     "transaction_cost_bps": cost,
                     "robust_cvar10": row["robust_cvar10"],
+                    "robust_q10": row["robust_q10"],
                     "central_median": row["central_median"],
                     "funding_success": row["worst_funding_rate"],
                     "mean_costs": float(
@@ -840,6 +1141,13 @@ def execution_and_stability(policies: list[Policy], worlds: dict[str, MarketPath
                     "mean_traded_dollars": float(
                         np.mean([w["mean_gross_traded_dollars"] for w in row["worlds"].values()])
                     ),
+                    "worlds": row["worlds"],
+                    "paired_vs_reference": {
+                        name: paired_comparison(simulate(alternative, m), baseline_outcomes[name], 199, 881)
+                        for name, m in sample.items()
+                    }
+                    if policy.kind == "static" and policy.base_growth in (0, 0.05, 0.1)
+                    else {},
                 }
             )
         stability = []
@@ -853,28 +1161,28 @@ def execution_and_stability(policies: list[Policy], worlds: dict[str, MarketPath
                 value = getattr(policy, key) + delta
                 if not 0 <= value <= 1 or (key == "risk_capacity_target" and value == 0):
                     continue
-                row = evaluate(replace(policy, **{key: value}), sample, {})
+                row = evaluation(replace(policy, **{key: value}), sample)
                 stability.append(
                     {
                         "parameter": key,
                         "value": value,
                         "delta_cvar10": row["robust_cvar10"] - base["robust_cvar10"],
+                        "delta_q10": row["robust_q10"] - base["robust_q10"],
                         "delta_central_median": row["central_median"] - base["central_median"],
                         "funding_success": row["worst_funding_rate"],
                     }
                 )
         buffered = (
-            evaluate(
+            evaluation(
                 replace(
                     policy, floor_price_buffer_bps=config["assumptions"]["floor_price_buffer_sensitivity_bps"]
                 ),
                 sample,
-                {},
             )
             if "floor_price_buffer_sensitivity_bps" in config["assumptions"]
             else None
         )
-        cash = evaluate(policy, alternate_safe, {})
+        cash = evaluation(policy, alternate_safe)
         output["policies"][policy.name] = {
             "execution": execution,
             "local_stability": stability,
@@ -889,7 +1197,15 @@ def execution_and_stability(policies: list[Policy], worlds: dict[str, MarketPath
             "rolling_cash_sensitivity": {
                 "funding_success": cash["worst_funding_rate"],
                 "delta_cvar10": cash["robust_cvar10"] - base["robust_cvar10"],
+                "delta_q10": cash["robust_q10"] - base["robust_q10"],
                 "delta_central_median": cash["central_median"] - base["central_median"],
+                "worlds": cash["worlds"],
+                "paired_vs_deadline_treasury": {
+                    name: paired_comparison(simulate(policy, m), baseline_outcomes[name], 199, 881)
+                    for name, m in alternate_safe.items()
+                }
+                if policy.kind == "static" and policy.base_growth in (0, 0.05, 0.1)
+                else {},
             },
         }
     return output
@@ -986,6 +1302,7 @@ def economic_ablations(
                 np.repeat(m.curves[:, 0, None, :], m.curves.shape[1], axis=1),
                 safe_sleeve=m.safe_sleeve,
                 maturity_leads=m.maturity_leads,
+                excluded_opening_probability=m.excluded_opening_probability,
             ),
         }
         if name.startswith("bootstrap/"):
@@ -1005,4 +1322,211 @@ def economic_ablations(
             label: {p.name: summarize(simulate(p, variant)) for p in policies}
             for label, variant in variants.items()
         }
+    return output
+
+
+def opening_feasibility(policies: list[Policy], worlds: dict[str, MarketPaths], required: float) -> dict:
+    """Chance-constraint feasibility of the TESTED menu, distinct from a PV gap.
+
+    The future contribution has planning PV but is neither current wealth nor
+    secured coverage. NO FEASIBLE POLICY is scoped to the tested menu/model,
+    never a claim that mathematics proves every conceivable strategy impossible.
+    """
+    rows = search(policies, worlds, {})
+    best_lower = max(r["worst_funding_lower_bound"] for r in rows)
+    best_point = max(r["worst_funding_rate"] for r in rows)
+    safe = min(policies, key=lambda p: (p.funding_rule != "full_current_floor", p.base_growth))
+    states = {}
+    for name, market in worlds.items():
+        cost = market.floor_pv[:, 0]
+        future = CONTRIBUTIONS[1].amount * discount_factors(market.curves[:, 0], np.array([1.0]))[..., 0]
+        outcome = simulate(safe, market, record=True)
+        states[name] = {
+            "current_wealth": CONTRIBUTIONS[0].amount,
+            "secured_coverage_before_purchase": 0,
+            "known_future_contribution": CONTRIBUTIONS[1].amount,
+            "full_current_matching_cost_q05_q50_q95": np.quantile(cost, [0.05, 0.5, 0.95]).tolist(),
+            "secured_coverage_after_initial_safe_purchase_q05_q50_q95": np.quantile(
+                outcome.trace["coverage"][:, 0], [0.05, 0.5, 0.95]
+            ).tolist(),
+            "projected_funding_capacity_q05_q50_q95": np.quantile(
+                CONTRIBUTIONS[0].amount + future, [0.05, 0.5, 0.95]
+            ).tolist(),
+            "deterministic_PV_gap_q05_q50_q95": np.quantile(
+                CONTRIBUTIONS[0].amount + future - cost, [0.05, 0.5, 0.95]
+            ).tolist(),
+            "safest_candidate": safe.name,
+            "maximum_modeled_shortfall": float(outcome.shortfall.max()),
+            "minimum_modeled_shortfall": float(outcome.shortfall.min()),
+            "shortfall_q95": float(np.quantile(outcome.shortfall, 0.95)),
+            "excluded_unpriced_state_mass": market.excluded_opening_probability,
+        }
+    return {
+        "classification": "FEASIBLE"
+        if best_lower >= required
+        else "MARGINAL"
+        if best_point >= required
+        else "NO FEASIBLE POLICY",
+        "scope": "tested policy menu and designated simulated worlds; deterministic PV capacity is not security",
+        "best_worst_world_lower_bound": best_lower,
+        "best_worst_world_success_estimate": best_point,
+        "funding_required": required,
+        "worlds": states,
+    }
+
+
+def historical_failure_attribution(panel: pd.DataFrame, safe_policy: Policy, safe_sleeve: str) -> list[dict]:
+    """Reconcile each failed replay with an EXACT signed wealth-minus-reserve ledger.
+
+    Opening gap + contribution + sleeve P/L - unprotected liability repricing
+    - costs = terminal signed capacity. Counterfactual effects are reported
+    separately because they interact; they must not be added as causal shares.
+    """
+    records = historical_windows([safe_policy], panel, safe_sleeve=safe_sleeve)[safe_policy.name]
+    result = []
+    for window in records["windows"]:
+        if window["funded"]:
+            continue
+        start = pd.Timestamp(window["start"]) - pd.offsets.MonthEnd(1)
+        index = panel.index.get_loc(start)
+        curve = panel[YIELD_COLUMNS].iloc[index : index + 73].to_numpy()[None, :]
+        returns = panel.equity_return.iloc[index + 1 : index + 73].to_numpy()[None, :]
+        leads = historical_maturity_leads([pd.Timestamp(window["start"])])
+        market = prepare_paths(
+            "failure_attribution", returns, curve, safe_sleeve=safe_sleeve, maturity_leads=leads
+        )
+        outcome = simulate(safe_policy, market, record=True)
+        trace = outcome.trace
+        safe_pnl = float(np.sum(trace["safe_assets"] * (market.safe_gross - 1)))
+        growth_pnl = float(np.sum(trace["growth"] * market.returns))
+        unprotected = (1 - trace["coverage"]) * np.diff(market.floor_pv, axis=1)
+        initial_gap = CONTRIBUTIONS[0].amount - float(market.floor_pv[0, 0])
+        signed = (
+            initial_gap
+            + CONTRIBUTIONS[1].amount
+            + safe_pnl
+            + growth_pnl
+            - float(unprotected.sum())
+            - float(outcome.total_costs[0])
+        )
+        if not np.isclose(signed, outcome.wealth[0] - outcome.reserve[0], rtol=0, atol=1e-6):
+            raise ValueError("historical failure attribution did not reconcile")
+        variants = {
+            "zero_transaction_costs": (replace(safe_policy, transaction_cost_bps=0), market),
+            "opening_curve_held_fixed": (
+                safe_policy,
+                prepare_paths(
+                    "fixed_curve",
+                    returns,
+                    np.repeat(curve[:, :1], 73, axis=1),
+                    safe_sleeve=safe_sleeve,
+                    maturity_leads=leads,
+                ),
+            ),
+            "rolling_cash_proxy": (
+                safe_policy,
+                prepare_paths("cash_proxy", returns, curve, safe_sleeve="rolling_cash", maturity_leads=leads),
+            ),
+            "ideal_liability_dates": (
+                safe_policy,
+                prepare_paths("ideal_dates", returns, curve, safe_sleeve=safe_sleeve),
+            ),
+        }
+        result.append(
+            {
+                "start": window["start"],
+                "classification": "mandatory capital inadequate under realized rate path; no resurrection equity budget",
+                "signed_terminal_capacity": float(signed),
+                "operating_shortfall_including_completion_costs": float(outcome.shortfall[0]),
+                "exact_ledger": {
+                    "opening_wealth_minus_matching_cost": initial_gap,
+                    "2028_contribution": CONTRIBUTIONS[1].amount,
+                    "safe_sleeve_pnl": safe_pnl,
+                    "growth_pnl": growth_pnl,
+                    "unfunded_remainder_repricing_before_contribution": -float(unprotected[:, :12].sum()),
+                    "unfunded_remainder_repricing_after_contribution": -float(unprotected[:, 12:].sum()),
+                    "transaction_costs": -float(outcome.total_costs[0]),
+                },
+                "delayed_contribution_mechanism": "known inflow cannot be held as 2027 matching assets; pre-2028 unfunded repricing quantifies that exposure, not an invented early deposit",
+                "rounding_exposure_upper_bound_dollars": float(
+                    (market.floor_pv * 100 / -OBLIGATIONS[0].amount).max()
+                ),
+                "separate_nonadditive_counterfactuals": {
+                    name: {
+                        "shortfall": float(alternative.shortfall[0]),
+                        "signed_capacity_change": float(
+                            alternative.wealth[0] - alternative.reserve[0] - signed
+                        ),
+                    }
+                    for name, (p, m) in variants.items()
+                    for alternative in [simulate(p, m)]
+                },
+            }
+        )
+    return result
+
+
+def mapping_attribution(
+    policies: list[Policy], panel: pd.DataFrame, curve: Array, config: dict, seed: int
+) -> dict:
+    """Small one-factor return diagnostics with identical shocks, never objective worlds."""
+    sim = config["simulation"]
+    options = market_options(config)
+    output = {
+        "rate_pass_through": {},
+        "ERP_volatility": {},
+        "role": "one-factor diagnostics, not extra max-min worlds",
+    }
+    for pass_through in sim["rate_pass_through_sensitivity"]:
+        worlds, diagnostic = generate_worlds(
+            panel,
+            curve,
+            sim["diagnostic_paths"],
+            seed,
+            config["assumptions"]["worlds"],
+            sim["central_block_length"],
+            sim["student_t_df"],
+            sim["tail_bound"],
+            **{**options, "rate_pass_through": pass_through},
+        )
+        output["rate_pass_through"][str(pass_through)] = {
+            "policies": {p.name: evaluate(p, worlds, {}) for p in policies},
+            "return_moments": diagnostic["world_return_conventions"],
+        }
+    assumptions = config["assumptions"]["worlds"]
+    base_premium = assumptions["base"]["annual_equity_risk_premium"]
+    worlds_settings = {
+        "base_normal": {"annual_equity_risk_premium": base_premium, "equity_volatility_scale": 1},
+        "base_high_vol": {
+            "annual_equity_risk_premium": base_premium,
+            "equity_volatility_scale": assumptions["conservative"]["equity_volatility_scale"],
+        },
+        "base_low_vol": {
+            "annual_equity_risk_premium": base_premium,
+            "equity_volatility_scale": assumptions["favorable"]["equity_volatility_scale"],
+        },
+        "low_ERP_normal_vol": {
+            "annual_equity_risk_premium": assumptions["conservative"]["annual_equity_risk_premium"],
+            "equity_volatility_scale": 1,
+        },
+        "high_ERP_normal_vol": {
+            "annual_equity_risk_premium": assumptions["favorable"]["annual_equity_risk_premium"],
+            "equity_volatility_scale": 1,
+        },
+    }
+    worlds, diagnostic = generate_worlds(
+        panel,
+        curve,
+        sim["diagnostic_paths"],
+        seed,
+        worlds_settings,
+        sim["central_block_length"],
+        sim["student_t_df"],
+        sim["tail_bound"],
+        **options,
+    )
+    output["ERP_volatility"] = {
+        "policies": {p.name: evaluate(p, worlds, {}) for p in policies},
+        "return_moments": diagnostic["world_return_conventions"],
+    }
     return output

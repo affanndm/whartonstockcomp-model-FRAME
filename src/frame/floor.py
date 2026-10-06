@@ -76,22 +76,28 @@ def strip_ladder(securities: pd.DataFrame) -> list[dict]:
     """
     candidates = []
     for row in securities[securities.strippable == "Yes"].itertuples():
-        candidates.append(
-            (
-                treasury_payment_date(row.maturity_date),
-                row.maturity_date,
-                "principal",
-                row.cusip,
-                row.corpus_cusip,
+        minimum = getattr(row, "min_strip_amt", np.nan)
+        # This auction field is the minimum PARENT par needed to strip, not an
+        # observed retail interest-STRIP order size. Principal face is parent par.
+        # Missing metadata cannot certify a principal position's denomination.
+        if np.isfinite(minimum) and minimum > 0 and money_ge(FACE_INCREMENT, minimum):
+            candidates.append(
+                (
+                    treasury_payment_date(row.maturity_date),
+                    row.maturity_date,
+                    "principal",
+                    row.cusip,
+                    row.corpus_cusip,
+                    float(minimum),
+                )
             )
-        )
         for k in range(1, 80):
             day = row.maturity_date - pd.DateOffset(months=6 * k)
             if row.maturity_date.is_month_end:
                 day += pd.offsets.MonthEnd(0)  # September 30 bonds pay March 31.
             if day < row.issue_date:
                 break
-            candidates.append((treasury_payment_date(day), day, "interest", row.cusip, None))
+            candidates.append((treasury_payment_date(day), day, "interest", row.cusip, None, None))
     result = []
     for flow in OBLIGATIONS:
         due = pd.Timestamp(flow.date)
@@ -102,7 +108,7 @@ def strip_ladder(securities: pd.DataFrame) -> list[dict]:
         ]
         if not eligible:
             raise ValueError(f"no confirmed strippable cash-flow date before {due.date()}")
-        payment, day, kind, parent, identifier = max(
+        payment, day, kind, parent, identifier, minimum = max(
             eligible, key=lambda item: (item[0], item[2] == "principal")
         )
         result.append(
@@ -116,6 +122,10 @@ def strip_ladder(securities: pd.DataFrame) -> list[dict]:
                 "face_increment": FACE_INCREMENT,
                 "cash_payment_date": str(payment.date()),
                 "cash_bridge_days": (due - payment).days,
+                "observed_minimum_parent_strip_par": minimum,
+                "denomination_status": "observed parent minimum checked; $100 team position increment"
+                if kind == "principal"
+                else "research interest component; dealer denomination unverified",
             }
         )
     return result
@@ -426,3 +436,60 @@ def rebalance_with_costs(
         # reconciliation above use the UNMODIFIED calculated next_fee.
         fee = np.minimum(next_fee, fee_capacity)
     raise ValueError("continuous transaction cost equation did not converge")
+
+
+def floor_priority_diagnostic(
+    curves: Array, month: int, maturity_leads: Array | None, budgets: Array
+) -> dict:
+    """Validation-only rung/key-rate exposure, without changing scalar-c production.
+
+    Compare the SAME acquisition budget. Greedy alternatives lock nearest or
+    longest rungs; their residual date risk is valued under parallel/slope/
+    curvature shocks. No alternative coverage vector enters the core simulator.
+    """
+    curves = np.atleast_2d(curves)
+    terms = matching_maturities(month, maturity_leads)
+    costs = -OBLIGATIONS[0].amount * discount_factors(curves, terms)
+    budgets = np.broadcast_to(np.asarray(budgets), (len(curves),))
+    if np.any(budgets < 0):
+        raise ValueError("negative Floor challenger budget")
+    coverage = {
+        "proportional": np.broadcast_to(
+            np.minimum(budgets / costs.sum(axis=1), 1)[:, None], costs.shape
+        ).copy()
+    }
+    for name, order in (
+        ("nearest_first", range(costs.shape[-1])),
+        ("longest_first", range(costs.shape[-1] - 1, -1, -1)),
+    ):
+        available = budgets.copy()
+        locked = np.zeros_like(costs)
+        for rung in order:
+            locked[:, rung] = np.minimum(available / costs[:, rung], 1)
+            available -= locked[:, rung] * costs[:, rung]
+        coverage[name] = locked
+    node = np.linspace(-1, 1, curves.shape[-1])
+    shocks = {
+        "parallel_up_100bp": np.ones_like(node) * 0.01,
+        "parallel_down_100bp": np.ones_like(node) * -0.01,
+        "slope_twist_100bp": node * 0.01,
+        "curvature_100bp": (1 - node**2) * 0.01,
+    }
+    result = {}
+    for name, fractions in coverage.items():
+        remaining = (1 - fractions) * -OBLIGATIONS[0].amount
+        base = np.sum(remaining * discount_factors(curves, terms), axis=-1)
+        result[name] = {
+            "locked_nominal_cashflows": (-OBLIGATIONS[0].amount * fractions).tolist(),
+            "unfunded_PV": base.tolist(),
+            "unfunded_PV_shock_change": {
+                label: (np.sum(remaining * discount_factors(curves + shock, terms), axis=-1) - base).tolist()
+                for label, shock in shocks.items()
+            },
+        }
+    return {
+        "month": month,
+        "equal_current_budget": budgets.tolist(),
+        "rules": result,
+        "meaning": "duration/key-rate challenger only, continuous diagnostic faces; tests unmatched risk, not a claim of alternative policy funding or executable orders",
+    }

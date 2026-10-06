@@ -211,6 +211,64 @@ def settlement_curve_changes(root: Path, as_of: date, lookback_years: int = 5) -
     }
 
 
+def opening_curve_changes(root: Path, as_of: date, target: date) -> tuple[np.ndarray, dict]:
+    """Empirical JOINT daily changes over the actual pre-investment horizon.
+
+    The January 1 pricing state uses the last Reserve Bank business close on
+    or before that date. Execution on the following bank day is a separate
+    implementation convention; no pre-deposit investment return is earned.
+    Historical windows have the same number of bank observations and a calendar
+    span within seven days of the requested span. Missing rows are never filled.
+    Windows overlap: they are a distributional sample, not independent trials.
+    """
+    from frame.floor import treasury_payment_date
+
+    manifest = json.loads((root / "manifest.json").read_text("utf-8"))
+    daily = parse_gsw(source_bytes(root, manifest, "gsw")).loc["1980-01-01" : str(as_of), YIELD_COLUMNS]
+    if daily.empty or daily.iloc[-1].isna().any():
+        raise ValueError("daily GSW opening-state history unavailable")
+    observed = daily.index[-1]
+    endpoint = pd.Timestamp(target)
+    while treasury_payment_date(endpoint) != endpoint:
+        endpoint -= pd.Timedelta(days=1)
+    if endpoint <= observed:
+        raise ValueError("opening pricing date must follow the observed curve")
+    bank_dates = [
+        d for d in pd.bdate_range(observed + pd.Timedelta(days=1), endpoint) if treasury_payment_date(d) == d
+    ]
+    horizon = len(bank_dates)
+    span = (endpoint - observed).days
+    values = daily.to_numpy()
+    changes = values[horizon:] - values[:-horizon]
+    elapsed = (daily.index[horizon:] - daily.index[:-horizon]).days.to_numpy()
+    # Reject incomplete windows instead of deleting a missing row and pretending
+    # the next observed curve was exactly one business day later.
+    finite = np.isfinite(values).all(axis=1).astype(int)
+    cumulative = np.r_[0, np.cumsum(finite)]
+    complete = cumulative[horizon + 1 :] - cumulative[: -(horizon + 1)] == horizon + 1
+    keep = complete & (abs(elapsed - span) <= 7)
+    changes = changes[keep]
+    if len(changes) < 200:
+        raise ValueError("insufficient complete same-horizon daily Treasury windows")
+    processed = root / "processed"
+    processed.mkdir(parents=True, exist_ok=True)
+    path = processed / "opening_changes.csv"
+    pd.DataFrame(changes, columns=YIELD_COLUMNS).to_csv(path, index=False, float_format="%.17g")
+    return changes, {
+        "observed_date": str(observed.date()),
+        "pricing_close_date": str(endpoint.date()),
+        "first_bank_execution_date": str(treasury_payment_date(pd.Timestamp(target)).date()),
+        "calendar_days": span,
+        "bank_observations": horizon,
+        "historical_windows": len(changes),
+        "excluded_windows": int((~keep).sum()),
+        "historical_range": [str(daily.index[0].date()), str(daily.index[-1].date())],
+        "processed_file": str(path.resolve()),
+        "sha256": sha256(path.read_bytes()).hexdigest(),
+        "method": "whole cross-maturity daily change vectors; no fractional-month scaling, clipping or future rows",
+    }
+
+
 def parse_french(body: bytes) -> pd.DataFrame:
     """Market total simple return = monthly Mkt-RF + RF, percentages / 100."""
     with ZipFile(BytesIO(body)) as archive:
@@ -353,5 +411,6 @@ def load_data(
     # reproducible derivative; only source snapshots are immutable.
     processed = root / "processed"
     processed.mkdir(parents=True, exist_ok=True)
-    panel.to_csv(processed / "monthly.csv", float_format="%.12g")
+    panel.to_csv(processed / "monthly.csv", float_format="%.17g")
+    details["processed_monthly_sha256"] = sha256((processed / "monthly.csv").read_bytes()).hexdigest()
     return panel, current, details

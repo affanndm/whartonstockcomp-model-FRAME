@@ -47,6 +47,7 @@ class Outcome:
     trace: dict[str, Array] | None = None
     total_costs: Array | None = None
     gross_turnover: Array | None = None
+    excluded_probability: float = 0.0  # Unpriced opening-state mass, conservatively bounded separately.
 
 
 def simulate(
@@ -238,4 +239,5 @@ def simulate(
         trace,
         total_costs,
         gross_turnover,
+        market.excluded_opening_probability,
     )

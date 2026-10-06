@@ -127,3 +127,49 @@ def test_structural_surplus_optimizer_controls():
     assert control["zero_arithmetic_equity_premium"]["best_cvar_risk_fraction"] == 0
     assert control["high_positive_premium"]["best_cvar_risk_fraction"] == 1
     assert all(r["funding_success"] == 1 for e in control.values() for r in e["policies"])
+
+
+def test_paired_quantiles_tail_and_median_preserve_path_pairing():
+    from dataclasses import replace
+
+    from frame.optimize import paired_comparison
+    from frame.simulation import simulate
+
+    baseline = simulate(Policy("safe", 0, kind="static"), controlled_world())
+    # Every SAME path receives an exact $700 uplift. Resampling policies
+    # independently would manufacture variance and fail these assertions.
+    baseline = replace(baseline, surplus=np.linspace(1000, 100000, 600))
+    improved = replace(baseline, surplus=baseline.surplus + 700)
+    result = paired_comparison(improved, baseline, 199, 51)
+    for metric in ("q10", "cvar10", "median"):
+        row = result["metrics"][metric]
+        assert row["difference_dollars"] == pytest.approx(700)
+        np.testing.assert_allclose(row["paired_interval_95"], 700, atol=1e-8)
+    # No discordances is not proof of exactly equal population probabilities.
+    assert result["metrics"]["funding"]["paired_difference_interval_95_conservative"][0] < 0
+
+
+def test_opening_feasibility_distinguishes_planning_and_security():
+    from frame.optimize import opening_feasibility
+
+    underfunded = prepare_paths("zero_yield", np.zeros((600, 72)), np.zeros((600, 73, 15)))
+    result = opening_feasibility([Policy("safe", 0, kind="static")], {"zero": underfunded}, 0.99)
+    assert result["classification"] == "NO FEASIBLE POLICY"
+    state = result["worlds"]["zero"]
+    assert state["secured_coverage_before_purchase"] == 0
+    assert state["known_future_contribution"] == 150000
+    assert state["maximum_modeled_shortfall"] == pytest.approx(50000)
+    assert state["deterministic_PV_gap_q05_q50_q95"] == [-50000] * 3
+
+
+def test_screened_opening_states_are_not_disappearing_failures():
+    from dataclasses import replace
+
+    from frame.simulation import simulate
+
+    outcome = simulate(Policy("safe", 0, kind="static"), controlled_world())
+    conditional = summarize(outcome)
+    bound = summarize(replace(outcome, excluded_probability=0.002))
+    assert bound["funding_success"] == pytest.approx(0.998)
+    assert bound["funding_lower_bound"] < conditional["funding_lower_bound"]
+    assert bound["cvar10"] < conditional["cvar10"]

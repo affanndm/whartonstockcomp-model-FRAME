@@ -1,7 +1,15 @@
 """Compact financial diagnostics, reproducible outputs, and three useful figures."""
 
 import json
+import platform
+import subprocess
+import sys
+import tempfile
+from datetime import UTC, datetime
+from hashlib import sha256
+from importlib.metadata import version
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import matplotlib
 import numpy as np
@@ -10,8 +18,295 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from frame.case import OPENING_DATE, contribution_at
+from frame.optimize import summarize
 from frame.policy import Policy, desired_growth
 from frame.simulation import Outcome, simulate
+
+
+def environment_report() -> dict:
+    """Exact validated numerical environment, without a provenance framework."""
+    return {
+        "python": sys.version,
+        "python_executable": sys.executable,
+        "platform": platform.platform(),
+        "system": platform.system(),
+        "machine": platform.machine(),
+        "packages": {
+            name: version(name)
+            for name in ("numpy", "pandas", "scipy", "matplotlib", "PyYAML", "pytest", "ruff")
+        },
+    }
+
+
+def quality_checks(root: Path) -> dict:
+    """Record full tests, formatting, lint and wheel build before a FULL run.
+
+    Temporary artifacts stay inside the workspace. These are ordinary tool
+    commands, not an experiment-tracking system or a second entry point.
+    """
+    commands = [
+        ["-m", "pytest", "-q", "-p", "no:cacheprovider"],
+        ["-m", "ruff", "check", "--no-cache", "."],
+        ["-m", "ruff", "format", "--check", "--no-cache", "."],
+        ["-m", "pip", "check"],
+        [
+            "-m",
+            "pip",
+            "wheel",
+            ".",
+            "--no-deps",
+            "--no-build-isolation",
+            "--no-index",
+            "--disable-pip-version-check",
+            "--no-cache-dir",
+        ],
+    ]
+    evidence = {"timestamp": datetime.now(UTC).isoformat(), "checks": []}
+    (root / "outputs").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="quality-", dir=root / "outputs") as temporary:
+        for command in commands:
+            if command[1] == "pytest":
+                command += ["--basetemp=" + str(Path(temporary) / "pytest")]
+            elif "wheel" in command:
+                command += ["--wheel-dir", str(Path(temporary) / "wheels")]
+            process = subprocess.run(
+                [sys.executable, *command],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            evidence["checks"].append(
+                {
+                    "command": command,
+                    "exit_code": process.returncode,
+                    "output": process.stdout + process.stderr,
+                }
+            )
+            print(f"Quality gate {' '.join(command[:3])}: exit {process.returncode}", flush=True)
+            if process.returncode:
+                raise ValueError(
+                    f"quality gate failed: {' '.join(command)}\n{process.stdout}{process.stderr}"
+                )
+    return evidence
+
+
+def evidence_bundle(folder: Path, root: Path, results: dict) -> tuple[Path, str]:
+    """Portable PRIVATE immutable evidence, including exact source and raw inputs.
+
+    Raw-provider redistribution rights are not inferred. This local team bundle
+    is excluded from Git. The results FILE hash lives in the external manifest;
+    a file cannot contain its own literal SHA256 without a circular definition.
+    No huge simulated path arrays are stored.
+    """
+    config_path = folder / "effective_config.json"
+    config_path.write_text(json.dumps(results["config"], indent=2, allow_nan=False) + "\n", "utf-8")
+    (folder / "environment.json").write_text(json.dumps(results["environment"], indent=2) + "\n", "utf-8")
+    data_root = root / results["config"]["data"]["cache"]
+    files = {
+        path.relative_to(folder).as_posix(): path
+        for path in folder.rglob("*")
+        if path.is_file() and path.suffix != ".zip"
+    }
+    files["requirements.lock"] = root / "requirements.lock"
+    files["data/manifest.json"] = data_root / "manifest.json"
+    for path in (data_root / "processed").glob("*.csv"):
+        files["data/processed/" + path.name] = path
+    for source in results["data"]["sources"].values():
+        path = data_root / source["file"]
+        if sha256(path.read_bytes()).hexdigest() != source["sha256"]:
+            raise ValueError("raw source changed before evidence bundling")
+        files["data/" + source["file"]] = path
+    # Dirty-source fingerprints remain replayable even when Git publication is
+    # unavailable: preserve the exact code, tests and readable primary inputs.
+    for path in [
+        *(root / "src/frame").glob("*.py"),
+        *(root / "tests").glob("*.py"),
+        *[root / name for name in ("run.py", "pyproject.toml", "config.yaml", "README.md", "AGENTS.md")],
+    ]:
+        files["source/" + path.relative_to(root).as_posix()] = path
+    portable_config = json.loads(json.dumps(results["config"]))
+    portable_config["simulation"]["opening_curve_file"] = "data/processed/opening_changes.csv"
+    # The original effective config hash remains authoritative; the replay
+    # changes only an absolute local filename into an archive-relative path.
+    replay_path = folder / "replay_config.json"
+    replay_path.write_text(json.dumps(portable_config, indent=2) + "\n", "utf-8")
+    files["replay_config.json"] = replay_path
+    manifest = {
+        "distribution": "private team archive; provider raw files are not authorized for public Git redistribution",
+        "files": {
+            name: {"sha256": sha256(path.read_bytes()).hexdigest(), "bytes": path.stat().st_size}
+            for name, path in sorted(files.items())
+        },
+        "final_results_sha256": sha256((folder / "results.json").read_bytes()).hexdigest(),
+        "code_commit": results["git"],
+        "code_sha256": results["code_sha256"],
+        "replay": "Install requirements.lock with recorded Python, then pip install --no-deps --no-build-isolation -e source. Restore archive data under source/data; run source/run.py --full WITHOUT --refresh-data. It regenerates the derived opening file at the restored location. Original hashes and exact code remain authoritative.",
+    }
+    manifest_path = folder / "evidence_manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", "utf-8")
+    files[manifest_path.name] = manifest_path
+    target = folder / "model1-evidence.zip"
+    with ZipFile(target, "x", ZIP_DEFLATED, compresslevel=6) as archive:
+        for name, path in sorted(files.items()):
+            archive.write(path, name)
+    with ZipFile(target) as archive:
+        for name, record in manifest["files"].items():
+            if sha256(archive.read(name)).hexdigest() != record["sha256"]:
+                raise ValueError(f"evidence ZIP checksum failure: {name}")
+    return target, sha256(target.read_bytes()).hexdigest()
+
+
+def freeze_record(folder: Path, root: Path) -> Path:
+    """Generate ONE compact record only when the human invokes the review flag.
+
+    This function does not choose client utility, approve a funding threshold,
+    or execute securities. The explicit CLI flag is the review action.
+    """
+    results = json.loads((folder / "results.json").read_text("utf-8"))
+    if results.get("freeze_verdict") != "READY TO FREEZE":
+        raise ValueError("cannot record an incomplete or blocked Model-1 freeze")
+    bundle = folder / "model1-evidence.zip"
+    manifest = json.loads((folder / "evidence_manifest.json").read_text("utf-8"))
+    if sha256((folder / "results.json").read_bytes()).hexdigest() != manifest["final_results_sha256"]:
+        raise ValueError("results changed after evidence bundling")
+    with ZipFile(bundle) as archive:
+        for name, item in manifest["files"].items():
+            if sha256(archive.read(name)).hexdigest() != item["sha256"]:
+                raise ValueError("reviewed evidence bundle failed checksum validation")
+    for name, item in manifest["files"].items():
+        if name.startswith("source/") and (name.endswith(".py") or name.endswith("pyproject.toml")):
+            if sha256((root / name.removeprefix("source/")).read_bytes()).hexdigest() != item["sha256"]:
+                raise ValueError("current source differs from the reviewed run")
+        if name == "requirements.lock" and sha256((root / name).read_bytes()).hexdigest() != item["sha256"]:
+            raise ValueError("current numerical lock differs from the reviewed run")
+    record = {
+        "freeze_date": datetime.now(UTC).isoformat(),
+        "analysis_date": results["run_timestamp"],
+        "code_commit": results["git"],
+        "code_sha256": results["code_sha256"],
+        "evidence_bundle_sha256": sha256(bundle.read_bytes()).hexdigest(),
+        "data_hashes": {key: value["sha256"] for key, value in results["data"]["sources"].items()},
+        "information_cutoff": results["data"]["information_cutoff"],
+        "status": "research freeze reviewed; client policy choices remain unapproved",
+        "funding_sensitivity": results["threshold_sensitivity"],
+        "acceptable_policy_set": results["model1_policy_set"],
+        "unresolved_human_choices": results["human_choices"],
+        "limitations": results["limitations"],
+    }
+    target = root / "MODEL1_FREEZE.json"
+    if target.exists():
+        raise ValueError("refuse to overwrite an existing Model-1 freeze record")
+    target.write_text(json.dumps(record, indent=2, allow_nan=False) + "\n", "utf-8")
+    return target
+
+
+def research_readiness(results: dict) -> dict:
+    """Freeze evidence only after all material validation layers have completed.
+
+    An unresolved optional-upside preference or a demoted challenger is not a
+    software defect. This gate checks evidence completeness, not a preferred
+    allocation. Human review still precedes the compact committed freeze record.
+    """
+    diagnostics = results["validation_diagnostics"]
+    refits = [d for d in diagnostics["batches"].values() if "parameter_refit" in d]
+    comparisons = results["paired_validation"]
+    required_pairs = ("static_05 minus static_00", "static_10 minus static_00", "static_10 minus static_05")
+    walk = results["walk_forward"]
+    sponsors = results["sponsor_2031"]
+    structural = results["structural_experiments"]["experiments"]
+    checks = {
+        "full_validation_not_quick": results["mode"] == "full",
+        "tests_lint_format_build_passed": bool(results["quality_checks"])
+        and all(c["exit_code"] == 0 for c in results["quality_checks"]["checks"]),
+        "independent_validation_seed": results["training_seed"] != results["validation_seed"],
+        "daily_joint_opening_distribution": results["data"]["opening_curve"]["historical_windows"] >= 200,
+        "opening_feasibility_classified": results["opening_feasibility"]["classification"]
+        in ("FEASIBLE", "MARGINAL", "NO FEASIBLE POLICY"),
+        "paired_reference_uncertainty_complete": all(
+            pair in comparisons
+            and len(comparisons[pair]["worlds"]) == 6
+            and all(
+                {
+                    "q10",
+                    "cvar10",
+                    "median",
+                    "funding",
+                    "mean_surplus",
+                    "transaction_costs",
+                    "turnover",
+                }.issubset(w["metrics"])
+                for w in comparisons[pair]["worlds"].values()
+            )
+            for pair in required_pairs
+        ),
+        "parameter_structure_refitted": len(refits) == results["config"]["simulation"]["parameter_resamples"],
+        "rate_holdout_accepted_or_demoted": results["rate_holdout"]["role"] in ("core", "challenger")
+        and bool(results["rate_holdout"]["records"]),
+        "quarterly_prefix_only_walk_forward": bool(walk)
+        and results["config"]["simulation"]["walk_forward_step_months"] == 3
+        and all(r["calibration_end"] < r["start"] for r in walk),
+        "conditional_sponsor_model_uncertainty": bool(sponsors)
+        and all(
+            len(states) == 3 and all(s["continuation_world_count"] > 6 for s in states)
+            for states in sponsors.values()
+        ),
+        "equity_rate_mapping_challenged": set(results["equity_rate_attribution"]["rate_pass_through"])
+        == {"0.0", "0.5", "1.0"},
+        "independent_convergence_batches": len(results["convergence"]["batches"]) >= 3,
+        "locked_floor_and_rational_surplus_controls": all(
+            r["funding_success"] == 1 for e in structural.values() for r in e["policies"]
+        )
+        and structural["certain_positive_excess"]["best_cvar_risk_fraction"] == 1
+        and structural["zero_arithmetic_equity_premium"]["best_cvar_risk_fraction"] == 0,
+        "floor_priority_challenger_complete": len(results["floor_priority_diagnostic"]) == 2,
+    }
+    blockers = [name.replace("_", " ") for name, passed in checks.items() if not passed]
+    return {
+        "freeze_checks": checks,
+        "freeze_verdict": "NOT READY TO FREEZE" if blockers else "READY TO FREEZE",
+        "freeze_blockers": blockers,
+        "freeze_meaning": "research evidence ready for human review; funding/utility/commitment choices remain unapproved; no automatic Model 2 or trading",
+    }
+
+
+def update_readme_result(root: Path, folder: Path, results: dict) -> None:
+    """Replace only the marked result paragraph with this exact FULL run's evidence.
+
+    Source documentation never silently carries earlier numerical conclusions
+    forward. The immutable results-file hash avoids a ZIP/README hash cycle.
+    """
+    path = root / "README.md"
+    body = path.read_text("utf-8")
+    start, end = "<!-- MODEL1_RESULT_START -->", "<!-- MODEL1_RESULT_END -->"
+    if body.count(start) != 1 or body.count(end) != 1:
+        raise ValueError("README needs one clearly marked generated result section")
+    selected = results["selected"]
+    hashes = sha256((folder / "results.json").read_bytes()).hexdigest()
+    paragraph = (
+        f"This conclusion is generated from the **{results['run_timestamp'][:10]} FULL validation**, "
+        f"information cutoff **{results['data']['information_cutoff']}**, base commit "
+        f"`{results['git']['commit']}` (dirty={results['git']['dirty']}). "
+        f"Calculation-code SHA256: `{results['code_sha256']}`. "
+        f"[Results]({folder.relative_to(root).as_posix()}/results.json) SHA256: `{hashes}`.\n\n"
+        f"Research verdict: **{results['freeze_verdict']}**. Opening feasibility: "
+        f"**{results['opening_feasibility']['classification']}**. Parametric rate role: "
+        f"**{results['rate_holdout']['role']}** after the prespecified holdout. "
+        "The paired intervals and uncertainty-aware frontier are authoritative; an estimated "
+        "winner is not a unique client optimum. Optional facility preferences remain unapproved.\n\n"
+    )
+    if selected:
+        paragraph += (
+            f"The conservative objective reference is `{selected['policy']['name']}`; "
+            f"worst-core CVaR10 **${selected['robust_cvar10']:,.0f}**, Q10 "
+            f"**${selected['robust_q10']:,.0f}**, central median **${selected['central_median']:,.0f}**. "
+            "Its label is a fraction of surplus/risk capital, never total wealth. "
+            "See the results for the 0/5/10 paired intervals, all provisional funding hurdles, "
+            "unresolved dominance, rate mapping/refits, historical failures and sponsor ranges.\n"
+        )
+    body = body.split(start)[0] + start + "\n" + paragraph + end + body.split(end)[1]
+    path.write_text(body, "utf-8")
 
 
 def forward_anchor(panel: pd.DataFrame, current_curve: np.ndarray, evidence: dict) -> dict:
@@ -63,8 +358,9 @@ def path_profiles(policies: list[Policy], worlds: dict) -> dict:
             out = simulate(policy, market, record=True)
             t = out.trace
             wealth = np.column_stack((t["wealth"], out.wealth))
-            contributions = np.zeros(wealth.shape[1] - 1)
-            contributions[11] = 150000
+            contributions = np.array(
+                [contribution_at(market.start_month + offset + 1) for offset in range(wealth.shape[1] - 1)]
+            )
             gross = (wealth[:, 1:] - contributions) / wealth[:, :-1]
             index = np.column_stack((np.ones(len(wealth)), np.cumprod(gross, axis=1)))
             drawdown = 1 - index / np.maximum.accumulate(index, axis=1)
@@ -72,7 +368,7 @@ def path_profiles(policies: list[Policy], worlds: dict) -> dict:
             for m in range(0, 72, 12):
                 annual.append(
                     {
-                        "year": 2027 + m // 12,
+                        "year": OPENING_DATE.year + m // 12,
                         **{
                             key: float(t[key][:, m].mean())
                             for key in (
@@ -140,6 +436,7 @@ def save_report(
                         "risk_capital_fraction": row["policy"]["base_growth"],
                         "world": world,
                         "dominated_estimate": row.get("dominated"),
+                        "dominance_evidence": row.get("uncertainty_status", "not_compared"),
                         "robust_core_cvar10": row["robust_cvar10"],
                         "robust_core_q10": row["robust_q10"],
                         "all_stochastic_cvar10": row["all_stochastic_cvar10"],
@@ -154,7 +451,9 @@ def save_report(
             {
                 "status": "experimental_unapproved",
                 "objective_reference_policy": policy.parameters() if policy else None,
-                "non_dominated_policies": results["frontier"],
+                "point_estimate_frontier": results["frontier"],
+                "uncertainty_aware_frontier": results["uncertainty_aware_frontier"],
+                "model1_policy_set": results["model1_policy_set"],
                 "representative_policies": results["representative_policies"],
                 "model2_interface": {
                     "growth_budget": "g = x * planning_risk_capital / wealth; x is the risk-capital fraction, never a total-wealth target",
@@ -184,8 +483,9 @@ def save_report(
     ):
         for status, color, marker in (
             ("infeasible", "#bababa", "x"),
-            ("dominated", "#8aadb6", "o"),
-            ("frontier", "#136779", "s"),
+            ("clearly dominated", "#8aadb6", "o"),
+            ("unresolved estimate", "#c58842", "^"),
+            ("non-dominated", "#136779", "s"),
         ):
             rows = [
                 r
@@ -193,9 +493,11 @@ def save_report(
                 if (
                     "infeasible"
                     if r["worst_funding_lower_bound"] < required or not r["stress_pass"]
-                    else "dominated"
-                    if r.get("dominated", False)
-                    else "frontier"
+                    else "clearly dominated"
+                    if r.get("uncertainty_status") == "clearly_dominated"
+                    else "unresolved estimate"
+                    if r.get("uncertainty_status") == "estimated_dominated_statistically_unresolved"
+                    else "non-dominated"
                 )
                 == status
             ]
@@ -225,12 +527,24 @@ def save_report(
     if policy is None or distribution is None:
         return
     fig, ax = plt.subplots(figsize=(8, 5))
-    ax.hist(distribution.surplus / 1000, bins=50, color="#136779", alpha=0.85)
+    ax.hist(
+        np.r_[0.0, distribution.surplus / 1000],
+        bins=50,
+        color="#136779",
+        alpha=0.85,
+        weights=np.r_[
+            distribution.excluded_probability,
+            np.full(
+                len(distribution.surplus), (1 - distribution.excluded_probability) / len(distribution.surplus)
+            ),
+        ],
+    )
+    distribution_summary = summarize(distribution)
     for q in (0.1, 0.5, 0.9):
-        ax.axvline(np.quantile(distribution.surplus, q) / 1000, label=f"Q{int(q * 100)}")
+        ax.axvline(distribution_summary[f"q{round(100 * q):02d}"] / 1000, label=f"Q{int(q * 100)}")
     ax.set(
         xlabel="2033 post-reserve surplus ($ thousands)",
-        ylabel="Paths",
+        ylabel="Probability mass (unsupported openings assigned zero capacity)",
         title=f"{policy.name}: independent conservative bootstrap",
     )
     ax.legend()
@@ -301,10 +615,10 @@ def print_report(results: dict, folder: Path) -> None:
                 print(
                     f"  {name}: funded={outcome['funded']}; post-reserve surplus ${outcome['surplus']:,.0f}"
                 )
-    print("Independent estimated frontier:")
-    for row in results["frontier"]:
+    print("Independent uncertainty-aware frontier (client preference unapproved):")
+    for row in results["uncertainty_aware_frontier"]:
         print(
-            f"  {row['policy']['name']}: x={row['policy']['base_growth']:.0%}; Q10 ${row['robust_q10']:,.0f}; CVaR ${row['robust_cvar10']:,.0f}; central median ${row['central_median']:,.0f}; LCB {row['worst_funding_lower_bound']:.3%}"
+            f"  {row['policy']['name']}: x={row['policy']['base_growth']:.0%}; Q10 ${row['robust_q10']:,.0f}; CVaR ${row['robust_cvar10']:,.0f}; central median ${row['central_median']:,.0f}; LCB {row['worst_funding_lower_bound']:.3%}; {row['uncertainty_status']}"
         )
     print("Objective and funding-threshold sensitivity:")
     for row in results["threshold_sensitivity"]:
@@ -327,4 +641,9 @@ def print_report(results: dict, folder: Path) -> None:
             )
     for warning in results["limitations"]:
         print(f"LIMITATION: {warning}")
+    print(f"Opening feasibility: {results['opening_feasibility']['classification']}")
+    print(
+        f"Rate model role: {results['rate_holdout']['role']}; {results['rate_holdout']['demotion_reasons']}"
+    )
+    print(f"Research verdict: {results['freeze_verdict']}; {results['freeze_blockers']}")
     print(f"Outputs: {folder.resolve()}")

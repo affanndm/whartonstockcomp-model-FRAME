@@ -1,11 +1,12 @@
 """Joint block bootstrap, bounded fat-tail PCA challenger, and transparent stresses."""
 
 from dataclasses import dataclass
+from hashlib import sha256
 
 import numpy as np
 import pandas as pd
 from scipy.linalg import subspace_angles
-from scipy.special import expit
+from scipy.special import expit, logsumexp
 from scipy.stats import t
 
 from frame.case import MONTHS_TO_RESERVE
@@ -27,6 +28,7 @@ class MarketPaths:
     safe_sleeve: str = "rolling_cash"
     floor_pv: Array | None = None  # Implementable matching cost, distinct from exact-date liability PV.
     maturity_leads: Array | None = None
+    excluded_opening_probability: float = 0.0
 
 
 def prepare_paths(
@@ -38,6 +40,7 @@ def prepare_paths(
     *,
     safe_sleeve: str = "rolling_cash",
     maturity_leads: Array | None = None,
+    excluded_opening_probability: float = 0.0,
 ) -> MarketPaths:
     """Validate complete paths; fail on impossible returns, never clip them."""
     returns, curves = np.asarray(returns, dtype=float), np.asarray(curves, dtype=float)
@@ -81,6 +84,8 @@ def prepare_paths(
     floor_cost = np.column_stack(
         [matching_pv(curves[:, m], start_month + m, maturity_leads) for m in range(returns.shape[1] + 1)]
     )
+    if not np.isfinite(excluded_opening_probability) or not 0 <= excluded_opening_probability < 1:
+        raise ValueError("invalid excluded opening probability")
     return MarketPaths(
         name,
         returns,
@@ -92,6 +97,7 @@ def prepare_paths(
         safe_sleeve,
         floor_cost,
         maturity_leads,
+        excluded_opening_probability,
     )
 
 
@@ -139,6 +145,20 @@ def bounded_yield_state(yields: Array, bounds: tuple[float, float]) -> Array:
     if not np.isfinite(yields).all() or np.any((yields <= bounds[0]) | (yields >= bounds[1])):
         raise ValueError("observed yields outside bounded-yield support")
     return np.log((yields - bounds[0]) / (bounds[1] - yields))
+
+
+def forward_rates(yields: Array) -> Array:
+    """Annual continuously compounded forwards: f_n=n*y_n-(n-1)*y_(n-1).
+
+    Independent smooth bounds on zero yields do not bound their differences.
+    Modeling bounded forwards instead constrains the challenger's curve shape
+    directly; zero yields are their maturity-weighted averages. No clipping.
+    """
+    yields = np.asarray(yields, dtype=float)
+    if yields.ndim < 1 or not np.isfinite(yields).all():
+        raise ValueError("forward conversion needs finite zero yields")
+    log_prices = yields * np.arange(1, yields.shape[-1] + 1)
+    return np.diff(np.concatenate((np.zeros((*yields.shape[:-1], 1)), log_prices), axis=-1), axis=-1)
 
 
 def pca_diagnostics(changes: Array) -> dict:
@@ -319,6 +339,111 @@ def fit_rate_model(latent_history: Array) -> dict:
     }
 
 
+def refit_rate_model(
+    latent_history: Array, equity_logs: Array, block: int, seed: int
+) -> tuple[dict, Array, dict]:
+    """Innovation-bootstrap HISTORY, then refit PCA, center, VAR and dependence.
+
+    Equity and full-node forecast innovations use the same block indices.
+    Resampling only projected innovations would trap every history in the
+    original PCA span and falsely claim loading/subspace uncertainty. Omitted
+    shape CHANGES enter the synthetic calibration history; sampling unrelated
+    shape levels would create artificial jumps at block boundaries. This is a
+    semiparametric history bootstrap, not extra production forecasting factors.
+    Invalid synthetic
+    refits are counted and rejected, never eigenvalue-repaired. A fixed maximum
+    attempt count prevents searching endlessly for a convenient calibration.
+    """
+    baseline = fit_rate_model(latent_history)
+    innovations = baseline["innovations"] @ baseline["components"]
+    historical_scores = (latent_history - baseline["center"]) @ baseline["components"].T
+    shapes = latent_history - baseline["center"] - historical_scores @ baseline["components"]
+    full_innovations = innovations + np.diff(shapes, axis=0)
+    full_innovations -= full_innovations.mean(axis=0)
+    aligned = np.column_stack((equity_logs - equity_logs.mean(), full_innovations))
+    rejections = []
+    for attempt in range(20):
+        indices = block_indices(len(aligned), 1, len(aligned), block, seed + attempt * 1009)[0]
+        sampled = aligned[indices]
+        synthetic = np.empty_like(latent_history)
+        scores = (latent_history[0] - baseline["center"]) @ baseline["components"].T
+        shape = shapes[0].copy()
+        synthetic[0] = latent_history[0]
+        for month in range(len(sampled)):
+            scores = (
+                baseline["intercept"]
+                + scores @ baseline["transition"]
+                + sampled[month, 1:] @ baseline["components"].T
+            )
+            node_shock = sampled[month, 1:]
+            shape += node_shock - (node_shock @ baseline["components"].T) @ baseline["components"]
+            synthetic[month + 1] = baseline["center"] + scores @ baseline["components"] + shape
+        try:
+            fitted = fit_rate_model(synthetic)
+            calibration = np.column_stack((sampled[:, 0], fitted["innovations"] @ fitted["components"]))
+            covariance_root(np.cov(np.column_stack((calibration[:, 0], fitted["innovations"])), rowvar=False))
+        except ValueError as error:
+            rejections.append(str(error))
+            continue
+        return (
+            fitted,
+            calibration,
+            {
+                "seed": seed,
+                "attempts": attempt + 1,
+                "rejected_refits": rejections,
+                "rejection_fraction": attempt / (attempt + 1),
+                "baseline_spectral_radius": baseline["spectral_radius"],
+                "refit_spectral_radius": fitted["spectral_radius"],
+                "history_bootstrap": "joint full-node forecast innovations, including omitted-shape changes; PCA subspace is not held fixed",
+                "pca_subspace_angles_degrees": np.rad2deg(
+                    subspace_angles(baseline["components"].T, fitted["components"].T)
+                ).tolist(),
+                "refitted": [
+                    "PCA",
+                    "center",
+                    "VAR intercept",
+                    "VAR persistence",
+                    "joint covariance/dependence",
+                ],
+            },
+        )
+    raise ValueError(f"no valid Treasury parameter refit in 20 attempts: {rejections}")
+
+
+def annual_block_log_moment(log_shocks: Array, scale: float, block: int) -> float:
+    """Exact twelve-month price moment of the moving-block sampling LAW.
+
+    Blocks are independent; months within each block are not. Each possible
+    non-wrapping block start is equally likely. This corrects annual arithmetic
+    drift without estimating it from the policy's final validation paths.
+    """
+    starts = np.arange(len(log_shocks) - block + 1)
+    sums = np.r_[0.0, np.cumsum(scale * log_shocks)]
+    full, remainder = divmod(12, block)
+    moment = full * (logsumexp(sums[starts + block] - sums[starts]) - np.log(len(starts)))
+    if remainder:
+        moment += logsumexp(sums[starts + remainder] - sums[starts]) - np.log(len(starts))
+    return float(moment)
+
+
+def annual_block_log_mean(log_shocks: Array, scale: float, block: int) -> float:
+    """Expected annual log shock under the same non-wrapping block law.
+
+    Centering the historical observations does not center their block-sampled
+    mean exactly: observations at the sample edges occur in fewer possible
+    blocks. This small edge effect belongs in geometric-growth reporting and
+    in an explicitly geometric fixture's drift, not in a hidden correction.
+    """
+    starts = np.arange(len(log_shocks) - block + 1)
+    sums = np.r_[0.0, np.cumsum(scale * log_shocks)]
+    full, remainder = divmod(12, block)
+    mean = full * np.mean(sums[starts + block] - sums[starts])
+    if remainder:
+        mean += np.mean(sums[starts + remainder] - sums[starts])
+    return float(mean)
+
+
 def curve_distribution_diagnostics(history: Array, curves: Array) -> dict:
     """Historical versus simulated distribution checks, not an 'accuracy score'.
 
@@ -363,10 +488,10 @@ def curve_distribution_diagnostics(history: Array, curves: Array) -> dict:
 def log_drift_from_arithmetic(annual_return: Array, shock_log_moment: float) -> Array:
     """Convert an annual arithmetic anchor consistently to monthly log drift.
 
-    If M=E[exp(epsilon)] then mu=log(1+a)/12-log(M). With independent monthly
-    draws, E[one-year simple return]=a; geometric growth=exp(12*mu)-1. Blocks
-    have serial dependence, so a is an IID annualization anchor, not an exact
-    six-year forecast. Report realized annual moments separately. This uses
+    If log(M) is one twelfth of the annual shock price moment, then
+    mu=log(1+a)/12-log(M). For a fixed anchor this also matches annual block
+    compounding, including within-block dependence. Rate-dependent anchors
+    are conditional annualizations, not an exact future-year forecast. This uses
     the actual shock moment, not a Gaussian sigma-squared/2 approximation.
     """
     if (
@@ -394,16 +519,16 @@ def generate_worlds(
     safe_sleeve: str = "rolling_cash",
     yield_bounds: tuple[float, float] = (-0.02, 0.25),
     maturity_leads: Array | None = None,
-    lead_months: int = 0,
-    lead_last_fraction: float = 1.0,
+    opening_changes: Array | None = None,
+    rate_pass_through: float = 1.0,
+    return_base_rf: float | None = None,
     parameter_seed: int | None = None,
 ) -> tuple[dict[str, MarketPaths], dict]:
     """Joint empirical blocks and a mean-reverting fat-tail Treasury challenger.
 
-    Opening curves are simulated BEFORE the $300k is invested. Lead equity
-    draws never enter Laura's wealth. A fractional final lead month scales rate
-    innovations by sqrt(dt), an explicit short-horizon diffusion approximation.
-    Conditional 2031 continuations use lead_months=0 and their OWN actual curve.
+    Opening curves use one shared empirical daily horizon distribution BEFORE
+    investment. Conditional continuations use their OWN actual curve. Expected
+    equity-rate pass-through is an explicit sensitivity, not an estimated fact.
 
     ERP worlds are nominal arithmetic total-return anchors = effective 10-year
     Treasury zero yield + ERP. An actual shock moment converts each anchor to
@@ -418,26 +543,59 @@ def generate_worlds(
     initial_curve = np.asarray(initial_curve, dtype=float)[..., : len(YIELD_COLUMNS)]
     if initial_curve.ndim not in (1, 2) or (initial_curve.ndim == 2 and len(initial_curve) != paths):
         raise ValueError("starting curves must be one observed curve or one curve per path")
+    if not np.isfinite(rate_pass_through) or not 0 <= rate_pass_through <= 1:
+        raise ValueError("invalid equity-rate pass-through")
+    baseline_rf = float(np.expm1(initial_curve[..., 9]).mean()) if return_base_rf is None else return_base_rf
+    if not np.isfinite(baseline_rf):
+        raise ValueError("nonfinite return benchmark")
+    opening_indices = None
+    excluded_probability = 0.0
+    if opening_changes is not None:
+        changes = np.asarray(opening_changes, dtype=float)
+        if (
+            start_month
+            or initial_curve.ndim != 1
+            or changes.ndim != 2
+            or changes.shape[1] != 15
+            or not np.isfinite(changes).all()
+        ):
+            raise ValueError("invalid empirical opening-state changes")
+        candidates = initial_curve + changes
+        valid = np.all((candidates > yield_bounds[0]) & (candidates < yield_bounds[1]), axis=1)
+        forward = np.diff(candidates * np.arange(1, 16), axis=1)
+        valid &= np.all((forward >= -0.10) & (forward <= 0.40), axis=1)
+        # Shared starting states must also be in the smooth forward support of
+        # the parametric challenger. For the loaded history this adds no further
+        # exclusions; any future source change would be reported in the mass.
+        valid &= np.all(
+            (forward_rates(candidates) > yield_bounds[0]) & (forward_rates(candidates) < yield_bounds[1]),
+            axis=1,
+        )
+        excluded_probability = float(np.mean(~valid))
+        if not valid.any():
+            raise ValueError("no empirical starting curve passes the declared economic screen")
+        pool = np.flatnonzero(valid)
+        opening_indices = pool[np.random.default_rng(seed + 63001).integers(0, len(pool), paths)]
+        initial_curve = candidates[opening_indices]
     initial_state = np.broadcast_to(
         bounded_yield_state(initial_curve, yield_bounds), (paths, len(YIELD_COLUMNS))
     )
-    if (
-        type(lead_months) is not int
-        or lead_months < 0
-        or not 0 < lead_last_fraction <= 1
-        or (start_month and lead_months)
-    ):
-        raise ValueError("invalid pre-investment curve lead horizon")
     months = MONTHS_TO_RESERVE - start_month
-    total_months = months + lead_months
+    total_months = months
     diagnostics = {
         "calibration_range": [str(dates.min().date()), str(dates.max().date())],
         "calibration_observations": len(observations),
         "seed": seed,
         "paths": paths,
         "yield_support": list(yield_bounds),
-        "lead_months": lead_months,
-        "lead_last_fraction": lead_last_fraction,
+        "opening_method": "empirical daily same-horizon joint changes"
+        if opening_changes is not None
+        else "supplied conditional/fixed curve",
+        "opening_sample_indices_sha256": None
+        if opening_indices is None
+        else sha256(opening_indices.tobytes()).hexdigest(),
+        "excluded_opening_probability": excluded_probability,
+        "excluded_state_treatment": "whole vectors excluded without clipping; funding bounds and surplus lower-bound distribution include their mass as adversarial failures/zero capacity",
         "raw_yield_change_pca_decimal_units": pca_diagnostics(np.diff(history, axis=0)),
         "latent_yield_change_pca": pca_diagnostics(observations[:, 1:]),
         "parameter_resample_seed": parameter_seed,
@@ -456,27 +614,20 @@ def generate_worlds(
             # 2031 forecasts therefore use the SAME future law, without an
             # unobserved leftover historical-block index in the portfolio state.
             investment_indices = block_indices(len(observations), paths, months, block_length, seed)
-            if lead_months:
-                lead_indices = block_indices(
-                    len(observations), paths, lead_months, block_length, seed + 63001
-                )
-                indices = np.concatenate((lead_indices, investment_indices), axis=1)
-            else:
-                indices = investment_indices
+            indices = investment_indices
             shocks = centered[indices].copy()
             calibration_equity = centered[:, 0]
             model = None
         elif method == "student_t":
-            model = fit_rate_model(latent_history)
+            rate_history = bounded_yield_state(forward_rates(history), yield_bounds)
+            model = fit_rate_model(rate_history)
             innovations = model["innovations"] @ model["components"]
             calibration = np.column_stack([observations[:, 0], innovations])
             if parameter_seed is not None:
-                # Resample aligned residual observations in blocks: coherent changes
-                # in estimated volatility/dependence, rather than extreme cross-products.
-                resample = block_indices(len(calibration), 1, len(calibration), block_length, parameter_seed)[
-                    0
-                ]
-                calibration = calibration[resample]
+                model, calibration, refit = refit_rate_model(
+                    rate_history, observations[:, 0], block_length, parameter_seed
+                )
+                diagnostics["parameter_refit"] = refit
             shocks, challenger = fat_tail_shocks(
                 calibration, paths, total_months, seed + 1, degrees_freedom, tail_bound
             )
@@ -486,6 +637,10 @@ def generate_worlds(
                 key: np.asarray(model[key]).tolist()
                 for key in ("transition", "intercept", "spectral_radius", "factor_autocorrelation")
             }
+            diagnostics["var"]["representation"] = (
+                "PCA/VAR of smoothly bounded annual forward-rate levels; zero yields reconstructed by cumulative averages"
+            )
+            diagnostics["challenger_state_change_pca"] = pca_diagnostics(np.diff(rate_history, axis=0))
             # Independent symmetric integration sample estimates the price moment.
             # cosh uses the law's exact symmetry, removing odd-moment sampling noise.
             integral, _ = fat_tail_shocks(calibration, 65536, 1, 918731, degrees_freedom, tail_bound)
@@ -494,27 +649,34 @@ def generate_worlds(
         else:
             raise ValueError(f"unknown market lens: {method}")
         latent = np.empty((paths, total_months + 1, len(YIELD_COLUMNS)))
-        latent[:, 0] = initial_state
+        method_initial = (
+            bounded_yield_state(forward_rates(initial_curve), yield_bounds)
+            if model is not None
+            else initial_state
+        )
+        latent[:, 0] = method_initial
         if model is not None:
             basis = model["components"]
-            scores = (initial_state - model["center"]) @ basis.T
-            shape = initial_state - model["center"] - scores @ basis
+            scores = (method_initial - model["center"]) @ basis.T
+            shape = method_initial - model["center"] - scores @ basis
         for k in range(total_months):
-            dt = lead_last_fraction if lead_months and k == lead_months - 1 else 1.0
             if model is None:
-                latent[:, k + 1] = latent[:, k] + np.sqrt(dt) * shocks[:, k, 1:]
+                latent[:, k + 1] = latent[:, k] + shocks[:, k, 1:]
             else:
                 predicted = model["intercept"] + scores @ model["transition"]
-                scores = scores + dt * (predicted - scores) + np.sqrt(dt) * (shocks[:, k, 1:] @ basis.T)
+                scores = predicted + shocks[:, k, 1:] @ basis.T
                 latent[:, k + 1] = model["center"] + scores @ basis + shape
-        curves = yield_bounds[0] + (yield_bounds[1] - yield_bounds[0]) * expit(latent[:, lead_months:])
+        curves = yield_bounds[0] + (yield_bounds[1] - yield_bounds[0]) * expit(latent)
+        if model is not None:
+            curves = np.cumsum(curves, axis=-1) / np.arange(1, len(YIELD_COLUMNS) + 1)
         # Ensure a supplied conditional curve is retained exactly, not just approximately.
-        if not lead_months:
-            curves[:, 0] = initial_curve
+        curves[:, 0] = initial_curve
         check_curve_plausibility(curves, yield_bounds, method)
         forwards = np.diff(curves * np.arange(1, curves.shape[-1] + 1), axis=-1)
         if forwards.min() < -0.10 or forwards.max() > 0.40:
-            raise ValueError(f"{method} curve-shape review failed; no clipping applied")
+            raise ValueError(
+                f"{method} curve-shape review failed: annual forwards [{forwards.min():.3%}, {forwards.max():.3%}]; no clipping applied"
+            )
         diagnostics["curve_diagnostics"][method] = curve_distribution_diagnostics(history, curves)
         diagnostics.setdefault("starting_curve", {})[method] = {
             "one_five_ten_fifteen_year_quantiles": np.quantile(
@@ -535,8 +697,16 @@ def generate_worlds(
             scale = settings["equity_volatility_scale"]
             if not np.isfinite(scale) or scale <= 0:
                 raise ValueError("invalid equity volatility world")
+            annual_shock_mean = (
+                annual_block_log_mean(calibration_equity, scale, block_length)
+                if method == "bootstrap"
+                else 0.0
+            )
             if "annual_geometric_return" in settings:
-                drift = np.full((paths, months), np.log1p(settings["annual_geometric_return"]) / 12)
+                drift = np.full(
+                    (paths, months),
+                    (np.log1p(settings["annual_geometric_return"]) - annual_shock_mean) / 12,
+                )
                 moment = None
                 anchor = None
             else:
@@ -544,37 +714,70 @@ def generate_worlds(
                 # A current-rate ERP rule makes continuation Markov in the
                 # reported state. Fixing drift at 2027, then resetting it in a
                 # 2031 continuation would be an inconsistent second forecast.
-                anchor = np.expm1(curves[:, :-1, 9]) + premium
+                anchor = (
+                    baseline_rf + premium + rate_pass_through * (np.expm1(curves[:, :-1, 9]) - baseline_rf)
+                )
                 moment_sample = (
                     np.exp(scale * calibration_equity)
                     if method == "bootstrap"
                     else np.cosh(scale * calibration_equity)
                 )
-                moment = float(np.log(moment_sample.mean()))
+                moment = (
+                    annual_block_log_moment(calibration_equity, scale, block_length) / 12
+                    if method == "bootstrap"
+                    else float(np.log(moment_sample.mean()))
+                )
                 drift = log_drift_from_arithmetic(anchor, moment)
-            log_returns = drift + scale * shocks[:, lead_months:, 0]
+            log_returns = drift + scale * shocks[:, :, 0]
             with np.errstate(over="raise", invalid="raise"):
                 returns = np.expm1(log_returns)
+            annual_logs = (
+                log_returns[:, : months // 12 * 12].reshape(paths, -1, 12).sum(axis=2)
+                if months >= 12
+                else None
+            )
             name = f"{method}/{world}/block{block_length}" if method == "bootstrap" else f"{method}/{world}"
             result[name] = prepare_paths(
                 name,
                 returns,
                 curves,
                 start_month,
-                None if indices is None else indices[:, lead_months:],
+                indices,
                 safe_sleeve=safe_sleeve,
                 maturity_leads=maturity_leads,
+                excluded_opening_probability=excluded_probability,
             )
             diagnostics["world_return_conventions"][name] = {
                 "nominal_total_return": True,
                 "risk_free_component": "current monthly effective 10-year fitted Treasury zero yield; same rule in full paths and conditional continuations",
                 "annual_equity_risk_premium": settings.get("annual_equity_risk_premium"),
+                "rate_pass_through": rate_pass_through,
+                "return_base_effective_10y": baseline_rf,
                 "annual_arithmetic_anchor_mean": None if anchor is None else float(anchor.mean()),
-                "mean_annual_geometric_anchor": float(np.expm1(12 * drift).mean()),
+                "mean_annual_geometric_anchor": float(np.expm1(12 * drift + annual_shock_mean).mean()),
+                "annual_block_log_shock_mean": annual_shock_mean,
                 "simulated_mean_annual_log_growth": float(12 * log_returns.mean()),
                 "simulated_annual_log_volatility": float(log_returns.std() * np.sqrt(12)),
                 "monthly_log_price_moment": moment,
-                "return_caveat": "arithmetic anchor uses IID annualization; bootstrap serial dependence changes calendar-year moments",
+                "realized_12month_arithmetic_return": float(np.expm1(annual_logs).mean())
+                if months >= 12
+                else None,
+                "realized_12month_geometric_return": float(np.expm1(12 * log_returns.mean())),
+                "annual_arithmetic_sampling_SE": float(
+                    np.expm1(annual_logs).mean(axis=1).std(ddof=1) / np.sqrt(paths)
+                )
+                if months >= 12 and paths > 1
+                else None,
+                "annual_log_sampling_SE": float(annual_logs.mean(axis=1).std(ddof=1) / np.sqrt(paths))
+                if months >= 12 and paths > 1
+                else None,
+                "compound_arithmetic_gap_to_mean_monthly_anchor": float(
+                    np.expm1(annual_logs).mean() - anchor.mean()
+                )
+                if months >= 12 and anchor is not None
+                else None,
+                "block_annual_moment_corrected": method == "bootstrap" and anchor is not None,
+                "return_caveat": "Exact fixed-anchor annual block moment; rate-dependent anchors are monthly conditional annualizations, not a known future annual forecast",
             }
     return result, diagnostics
 
@@ -601,6 +804,113 @@ def check_curve_plausibility(curves: Array, review_bounds: tuple[float, float], 
             f"{review_bounds[0]:.2%} to {review_bounds[1]:.2%}. "
             "Paths have NOT been clipped; policy selection is stopped."
         )
+
+
+def rate_holdout(panel: pd.DataFrame, settings: dict) -> dict:
+    """Prespecified prefix-only predictive calibration, with an explicit demotion gate.
+
+    Starts are three years apart by default; model fitting excludes even the
+    observed starting row. Test outcomes never affect a fit. Coverage is a
+    diagnostic of distribution calibration, not proof of investment certainty.
+    No parameter is tuned after observing this holdout.
+    """
+    feature_names = ("1y", "5y", "10y", "15y", "level", "slope", "curvature")
+
+    def features(curves: Array) -> Array:
+        nodes = curves[..., [0, 4, 9, 14]]
+        return np.concatenate(
+            (
+                nodes,
+                nodes.mean(axis=-1, keepdims=True),
+                (nodes[..., 2] - nodes[..., 0])[..., None],
+                (2 * nodes[..., 1] - nodes[..., 0] - nodes[..., 2])[..., None],
+            ),
+            axis=-1,
+        )
+
+    minimum = settings["minimum_calibration_months"]
+    starts = range(minimum, len(panel) - 12, settings["rate_holdout_step_months"])
+    records, rejected = [], []
+    for index in starts:
+        initial = panel[YIELD_COLUMNS].iloc[index].to_numpy()
+        try:
+            worlds, diagnostics = generate_worlds(
+                panel.iloc[:index],
+                initial,
+                settings["rate_holdout_paths"],
+                981731 + index,
+                {"rate_diagnostic": {"annual_geometric_return": 0.06, "equity_volatility_scale": 1}},
+                settings["central_block_length"],
+                settings["student_t_df"],
+                settings["tail_bound"],
+                start_month=60,
+                methods=("student_t",),
+                yield_bounds=tuple(settings["yield_bounds"]),
+            )
+        except ValueError as error:
+            rejected.append({"start": str(panel.index[index].date()), "reason": str(error)})
+            continue
+        curves = next(iter(worlds.values())).curves
+        for horizon in (1, 12):
+            predictive = features(curves[:, horizon])
+            realized = features(panel[YIELD_COLUMNS].iloc[index + horizon].to_numpy())
+            lower50, upper50 = np.quantile(predictive, [0.25, 0.75], axis=0)
+            lower90, upper90 = np.quantile(predictive, [0.05, 0.95], axis=0)
+            records.append(
+                {
+                    "start": str(panel.index[index].date()),
+                    "calibration_end": str(panel.index[index - 1].date()),
+                    "horizon_months": horizon,
+                    "spectral_radius": diagnostics["var"]["spectral_radius"],
+                    "features": {
+                        name: {
+                            "realized": float(realized[i]),
+                            "predictive_rank": float(np.mean(predictive[:, i] <= realized[i])),
+                            "inside_50": bool(lower50[i] <= realized[i] <= upper50[i]),
+                            "inside_90": bool(lower90[i] <= realized[i] <= upper90[i]),
+                            "predictive_90_interval": [float(lower90[i]), float(upper90[i])],
+                        }
+                        for i, name in enumerate(feature_names)
+                    },
+                    "realized_inversion": bool(realized[5] < 0),
+                    "predictive_inversion_probability": float(np.mean(predictive[:, 5] < 0)),
+                }
+            )
+    summary = {}
+    problems = []
+    for horizon in (1, 12):
+        selected = [r for r in records if r["horizon_months"] == horizon]
+        for name in feature_names:
+            values = [r["features"][name] for r in selected]
+            if not values:
+                continue
+            coverage50 = float(np.mean([v["inside_50"] for v in values]))
+            coverage90 = float(np.mean([v["inside_90"] for v in values]))
+            rank = float(np.median([v["predictive_rank"] for v in values]))
+            summary[f"{horizon}m/{name}"] = {
+                "starts": len(values),
+                "coverage_50": coverage50,
+                "coverage_90": coverage90,
+                "tail_exceedance_frequency": 1 - coverage90,
+                "median_predictive_rank": rank,
+            }
+            if (
+                coverage90 < settings["rate_holdout_minimum_90_coverage"]
+                or coverage50 < 0.25
+                or not 0.1 <= rank <= 0.9
+            ):
+                problems.append(f"{horizon}m/{name} materially miscalibrated")
+    if len(records) // 2 < 8 or len(rejected) > (len(records) // 2 + len(rejected)) / 4:
+        problems.append("insufficient stable prefix forecasts")
+    return {
+        "acceptance_rule_prespecified": "At least eight valid starts; <=25% rejected fits; each feature/horizon 90% coverage >= configured 65%, 50% >=25%, median rank in [0.1,0.9]. Demotion, never retuning, on failure.",
+        "role": "challenger" if problems else "core",
+        "demotion_reasons": problems,
+        "summary": summary,
+        "records": records,
+        "rejected_fits": rejected,
+        "interpretation": "prefix-only unseen distributions; starts/estimates remain dependent; no single forecasting score",
+    }
 
 
 def stress_paths(

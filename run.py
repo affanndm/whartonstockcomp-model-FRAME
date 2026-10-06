@@ -5,7 +5,6 @@ import json
 import subprocess
 from datetime import UTC, date, datetime
 from hashlib import sha256
-from math import ceil
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +14,7 @@ from frame.case import CONTRIBUTIONS, OBLIGATIONS, OPENING_DATE
 from frame.data import (
     load_data,
     methodology_comparison,
+    opening_curve_changes,
     settlement_curve_changes,
     treasury_securities,
 )
@@ -22,30 +22,48 @@ from frame.floor import (
     coupon_matching_check,
     current_liability_table,
     discount_factors,
+    floor_priority_diagnostic,
     liability_pv,
     strip_ladder,
 )
-from frame.market import generate_worlds, stress_paths
+from frame.market import generate_worlds, rate_holdout, stress_paths
 from frame.optimize import (
+    aggregate,
     candidates,
     economic_ablations,
     execution_and_stability,
     finalists,
+    historical_failure_attribution,
     historical_windows,
+    mapping_attribution,
     market_options,
     objective_views,
-    paired_cvar_comparison,
+    opening_feasibility,
+    paired_policy_evidence,
     pareto_frontier,
     search,
     select,
     sponsor_ranges,
     structural_experiments,
     summarize,
+    uncertainty_frontier,
     validate_finalists,
     walk_forward,
 )
 from frame.policy import Policy
-from frame.report import forward_anchor, path_profiles, policy_diagnostics, print_report, save_report
+from frame.report import (
+    environment_report,
+    evidence_bundle,
+    forward_anchor,
+    freeze_record,
+    path_profiles,
+    policy_diagnostics,
+    print_report,
+    quality_checks,
+    research_readiness,
+    save_report,
+    update_readme_result,
+)
 from frame.simulation import simulate
 
 ROOT = Path(__file__).resolve().parent
@@ -109,7 +127,14 @@ def git_state() -> dict:
 def code_hash() -> str:
     """Fingerprint calculation code even when owner changes are not committed."""
     digest = sha256()
-    for path in [ROOT / "run.py", ROOT / "pyproject.toml", *sorted((ROOT / "src/frame").glob("*.py"))]:
+    for path in [
+        ROOT / "run.py",
+        ROOT / "pyproject.toml",
+        ROOT / "requirements.lock",
+        ROOT / "AGENTS.md",
+        *sorted((ROOT / "src/frame").glob("*.py")),
+        *sorted((ROOT / "tests").glob("*.py")),
+    ]:
         digest.update(path.relative_to(ROOT).as_posix().encode() + b"\0" + path.read_bytes())
     return digest.hexdigest()
 
@@ -141,9 +166,18 @@ def main() -> None:
     )
     parser.add_argument("--seed", type=int)
     parser.add_argument("--config", type=Path, default=ROOT / "config.yaml")
+    parser.add_argument(
+        "--freeze-record",
+        type=Path,
+        help="after human review, generate MODEL1_FREEZE.json from this completed run directory",
+    )
     args = parser.parse_args()
     try:
+        if args.freeze_record:
+            print(freeze_record(args.freeze_record, ROOT))
+            return
         config, config_hash = load_config(args.config)
+        starting_code_hash = code_hash()
         if args.seed is not None:
             if args.seed < 0:
                 raise ValueError("seed must be nonnegative")
@@ -152,6 +186,7 @@ def main() -> None:
         mode = "full" if args.full else "quick"
         paths, validation_paths = sim[f"{mode}_paths"], sim[f"{mode}_validation_paths"]
         seed = sim["seed"]
+        quality = quality_checks(ROOT) if args.full else None
         panel, curve, data = load_data(
             ROOT / config["data"]["cache"],
             date.fromisoformat(config["data"]["as_of"]),
@@ -163,11 +198,12 @@ def main() -> None:
         )
         ladder = strip_ladder(securities)
         sim["maturity_leads"] = [row["cash_bridge_days"] / 365.25 for row in ladder]
-        lead = (OPENING_DATE - date.fromisoformat(data["current_curve_date"])).days * 12 / 365.25
-        if lead <= 0:
-            raise ValueError("information cutoff must precede the unknown 2027 opening curve")
-        sim["lead_months"] = ceil(lead)
-        sim["lead_last_fraction"] = lead - (ceil(lead) - 1)
+        _, opening_detail = opening_curve_changes(
+            ROOT / config["data"]["cache"], date.fromisoformat(config["data"]["as_of"]), OPENING_DATE
+        )
+        sim["opening_curve_file"] = opening_detail["processed_file"]
+        sim["return_base_rf"] = float(np.expm1(curve[9]))
+        data["opening_curve"] = opening_detail
         methodology, archive = methodology_comparison(ROOT / config["data"]["cache"], panel)
         coupon_check = coupon_matching_check(
             securities, curve, date.fromisoformat(data["current_curve_date"])
@@ -188,7 +224,11 @@ def main() -> None:
         daily_changes, buffer_detail = settlement_curve_changes(
             ROOT / config["data"]["cache"], date.fromisoformat(config["data"]["as_of"])
         )
-        daily_prices = np.sum(discount_factors(curve[:16] + daily_changes, strip_terms) * 50000, axis=1)
+        daily_prices = np.sum(
+            discount_factors(curve[:16] + daily_changes, strip_terms)
+            * np.array([r["face_dollars"] for r in ladder]),
+            axis=1,
+        )
         buffer_bps = float(max(np.quantile(daily_prices / strip_cost - 1, 0.95), 0) * 10000)
         buffer_detail.update(
             one_business_day_adverse_price_change_95_bps=buffer_bps,
@@ -205,6 +245,12 @@ def main() -> None:
             ],
             "as_of": config["data"]["as_of"],
         }
+        holdout = rate_holdout(panel, sim)
+        sim["parametric_role"] = holdout["role"]
+        print(
+            f"Prespecified rate holdout: parametric role={holdout['role']}; {len(holdout['records']) // 2} starts",
+            flush=True,
+        )
         worlds, diagnostics = generate_worlds(
             panel,
             curve,
@@ -236,6 +282,9 @@ def main() -> None:
         }
         policies = candidates(config["policy"])
         training = search(policies, worlds, stresses, progress=True)
+        if sim["parametric_role"] == "challenger":
+            for row in training:
+                aggregate(row, [name for name in worlds if name.startswith("bootstrap/")])
         thresholds = sorted(set([assumptions["funding_required"], *assumptions["funding_sensitivity"]]))
         selection_args = {
             "require_stresses": assumptions["require_stress_funding"],
@@ -331,7 +380,7 @@ def main() -> None:
         walk_menu = [
             item
             for item in policies
-            if item.kind == "static" and item.base_growth in (0, 0.1, 0.3, 0.5, 0.7, 0.9)
+            if item.kind == "static" and item.base_growth in (0, 0.05, 0.1, 0.3, 0.5, 0.7, 0.9)
         ]
         walk_menu += [
             Policy(
@@ -353,9 +402,25 @@ def main() -> None:
         ]
         walk = walk_forward(walk_menu, panel, config, seed + 200000)
         representative_policies = list({p["name"]: Policy(**p) for p in representatives.values()}.values())
-        sponsor = {
-            p.name: sponsor_ranges(p, worlds, panel, config, seed + 300000) for p in representative_policies
-        }
+        for rule in config["policy"]["funding_rules"]:
+            dynamic = [
+                r
+                for r in validation
+                if r["policy"]["kind"] == "frame" and r["policy"]["funding_rule"] == rule
+            ]
+            if dynamic:
+                representative_policies.append(
+                    Policy(**max(dynamic, key=lambda r: r["robust_cvar10"])["policy"])
+                )
+        representative_policies = list({p.name: p for p in representative_policies}.values())
+        sponsor_policies = list(
+            {
+                p.name: p
+                for p in representative_policies
+                + [p for p in frozen.values() if p.name in ("static_00", "static_05", "static_10")]
+            }.values()
+        )
+        sponsor = {p.name: sponsor_ranges(p, worlds, panel, config, seed + 300000) for p in sponsor_policies}
         del worlds
         # Reconstruct the exact primary holdout paths for paired ranking checks
         # and the plot; this is not an extra selection or an independent retest.
@@ -370,17 +435,116 @@ def main() -> None:
             sim["tail_bound"],
             **market_options(config),
         )
-        execution = execution_and_stability(list(frozen.values()), fresh, config)
         diagnostic_policies = list(
             {
                 p.name: p
-                for p in representative_policies + [p for p in frozen.values() if p.name == "static_00"]
+                for p in representative_policies
+                + [p for p in frozen.values() if p.kind == "static" and p.base_growth in (0, 0.05, 0.1)]
             }.values()
         )
-        ablations = economic_ablations(diagnostic_policies, fresh, fresh_diagnostics, panel, curve, config)
-        profiles = path_profiles(
-            representative_policies + [p for p in frozen.values() if p.name == "static_00"], fresh
+        execution = execution_and_stability(diagnostic_policies, fresh, config)
+        # All estimated dynamic frontier rules remain eligible for paired
+        # evidence. References are frozen before these comparisons are seen.
+        paired_policies = list(
+            {
+                p.name: p
+                for p in diagnostic_policies
+                + [Policy(**r["policy"]) for r in frontier if r["policy"]["kind"] == "frame"]
+            }.values()
         )
+        paired = paired_policy_evidence(paired_policies, fresh, config, seed + 610000)
+        uncertainty = uncertainty_frontier(
+            validation, paired, assumptions["funding_required"], assumptions["equivalence_dollars"]
+        )
+        for item in sensitivity:
+            item["feasible_policies"] = [
+                r["policy"]["name"]
+                for r in validation
+                if r["worst_funding_lower_bound"] >= item["required"]
+                and (r["stress_pass"] or not assumptions["require_stress_funding"])
+            ]
+            item["uncertainty_aware_frontier"] = [
+                {
+                    key: row[key]
+                    for key in (
+                        "policy",
+                        "uncertainty_status",
+                        "robust_q10",
+                        "robust_cvar10",
+                        "central_median",
+                        "worst_funding_lower_bound",
+                    )
+                }
+                for row in uncertainty_frontier(
+                    validation, paired, item["required"], assumptions["equivalence_dollars"]
+                )
+            ]
+            chosen = next((r for r in validation if r["policy"]["name"] == item["validated_policy"]), None)
+            item["reference_q10"] = chosen["robust_q10"] if chosen else None
+            item["reference_median"] = chosen["central_median"] if chosen else None
+        certainty_cost = [
+            {
+                "from": low["required"],
+                "to": high["required"],
+                "downside_cvar10_capacity_lost": None
+                if low["validated_cvar10"] is None or high["validated_cvar10"] is None
+                else low["validated_cvar10"] - high["validated_cvar10"],
+                "central_median_capacity_lost": None
+                if low["reference_median"] is None or high["reference_median"] is None
+                else low["reference_median"] - high["reference_median"],
+                "meaning": "same frozen menu/objective and independent paths; no client risk tolerance inferred",
+            }
+            for low, high in zip(sensitivity[:-1], sensitivity[1:], strict=True)
+        ]
+        # Restore the reference hurdle's diagnostic labels after threshold
+        # reporting. Uncertainty status must not accidentally describe 99.5%
+        # feasibility while the figure is labelled 99%.
+        uncertainty = uncertainty_frontier(
+            validation, paired, assumptions["funding_required"], assumptions["equivalence_dollars"]
+        )
+        feasibility = opening_feasibility(diagnostic_policies, fresh, assumptions["funding_required"])
+        selected = select(
+            uncertainty, assumptions["funding_required"], point_frontier=False, **selection_args
+        )
+        policy = Policy(**selected["policy"]) if selected else None
+        if selected:
+            representatives["conservative_reference_with_uncertainty"] = selected["policy"]
+        feasibility["core_world_diagnostic_lower_bound"] = feasibility["best_worst_world_lower_bound"]
+        feasibility["best_worst_world_lower_bound"] = max(r["worst_funding_lower_bound"] for r in validation)
+        feasibility["best_worst_world_success_estimate"] = max(r["worst_funding_rate"] for r in validation)
+        feasibility["classification"] = (
+            "FEASIBLE"
+            if feasibility["best_worst_world_lower_bound"] >= assumptions["funding_required"]
+            else "MARGINAL"
+            if feasibility["best_worst_world_success_estimate"] >= assumptions["funding_required"]
+            else "NO FEASIBLE POLICY"
+        )
+        feasibility["scope"] = (
+            "all frozen candidates and designated independent safety worlds, simultaneous lower bounds; detailed initial-state tables use the six shared core draws"
+        )
+        conditional_openings = {}
+        for label, state_curve in starting_states.items():
+            conditioned, _ = generate_worlds(
+                panel,
+                state_curve,
+                sim["diagnostic_paths"],
+                validation_seed,
+                assumptions["worlds"],
+                sim["central_block_length"],
+                sim["student_t_df"],
+                sim["tail_bound"],
+                **market_options(config, conditional=True),
+            )
+            conditional_openings[label] = {
+                "curve": state_curve.tolist(),
+                "feasibility": opening_feasibility(
+                    diagnostic_policies, conditioned, assumptions["funding_required"]
+                ),
+                "policies": search(diagnostic_policies, conditioned, {}),
+            }
+        mapping = mapping_attribution(diagnostic_policies, panel, curve, config, validation_seed)
+        ablations = economic_ablations(diagnostic_policies, fresh, fresh_diagnostics, panel, curve, config)
+        profiles = path_profiles(diagnostic_policies, fresh)
         convergence = {
             "paths_per_batch": validation_paths,
             "batches": {
@@ -408,6 +572,95 @@ def main() -> None:
             }
             print(f"Convergence batch {repeat_seed}: {validation_paths:,} paths", flush=True)
             del repeated
+        # Summaries expose explicit first-minus-second rankings for every batch.
+        convergence["paired_rankings"] = {}
+        reference_pairs = [
+            (a.name, b.name)
+            for a in diagnostic_policies
+            for b in diagnostic_policies
+            if a.kind == b.kind == "static"
+            and a.funding_rule == b.funding_rule
+            and a.base_growth in (0, 0.05, 0.1)
+            and b.base_growth in (0, 0.05, 0.1)
+            and a.base_growth > b.base_growth
+        ]
+        for batch, entries in convergence["batches"].items():
+            convergence["paired_rankings"][batch] = {}
+            for first, second in reference_pairs:
+                if first in entries and second in entries:
+                    convergence["paired_rankings"][batch][f"{first} minus {second}"] = {
+                        name: {
+                            metric: entries[first][name][metric] - entries[second][name][metric]
+                            for metric in ("cvar10", "q10", "q50")
+                        }
+                        for name in entries[first]
+                    }
+        convergence["ranking_stability"] = {}
+        for first, second in reference_pairs:
+            pair = f"{first} minus {second}"
+            convergence["ranking_stability"][pair] = {
+                world: {
+                    metric: {
+                        "batch_differences": [
+                            batch[pair][world][metric] for batch in convergence["paired_rankings"].values()
+                        ],
+                        "positive_batches": sum(
+                            batch[pair][world][metric] > 0
+                            for batch in convergence["paired_rankings"].values()
+                        ),
+                        "rank_reverses": bool(
+                            min(
+                                batch[pair][world][metric]
+                                for batch in convergence["paired_rankings"].values()
+                            )
+                            < 0
+                            < max(
+                                batch[pair][world][metric]
+                                for batch in convergence["paired_rankings"].values()
+                            )
+                        ),
+                    }
+                    for metric in ("cvar10", "q10", "q50")
+                }
+                for world in fresh
+            }
+        priority_indices = [ordering[round(q * (paths - 1))] for q in (0.05, 0.5, 0.95)]
+        priority = []
+        # These are actual JOINT training states. Dollar budgets are current
+        # assets after contribution, never a claim that future cash is secured.
+        training_primary, _ = generate_worlds(
+            panel,
+            curve,
+            paths,
+            seed,
+            assumptions["worlds"],
+            sim["central_block_length"],
+            sim["student_t_df"],
+            sim["tail_bound"],
+            methods=("bootstrap",),
+            **market_options(config),
+        )
+        priority_market = next(
+            m for name, m in training_primary.items() if name.startswith("bootstrap/base/")
+        )
+        priority_safe = simulate(
+            next(p for p in diagnostic_policies if p.name == "static_00"), priority_market, record=True
+        )
+        for month in (0, 12):
+            budgets = (
+                np.full(3, CONTRIBUTIONS[0].amount / (1 + config["policy"]["transaction_cost_bps"] / 10000))
+                if month == 0
+                else priority_safe.trace["wealth"][priority_indices, month]
+            )
+            priority.append(
+                floor_priority_diagnostic(
+                    priority_market.curves[priority_indices, month],
+                    month,
+                    np.asarray(sim["maturity_leads"]),
+                    budgets,
+                )
+            )
+        del training_primary, priority_market, priority_safe
         # Isolate FIZ/CIZ plus revisions on the SAME historical coverage.
         # No splice is made and current ERP evidence is not used in past decisions.
         vintage = {}
@@ -428,37 +681,13 @@ def main() -> None:
                 p.name: e for p in representative_policies for e in [search([p], compared, {})[0]]
             }
         distribution = None
-        paired = {}
         if policy:
-            for label, pool in (
-                ("zero_growth", [r for r in validation if r["policy"]["name"] == "static_00"]),
-                (
-                    "best_nonzero_static",
-                    [
-                        r
-                        for r in validation
-                        if r["policy"]["kind"] == "static" and r["policy"]["base_growth"] > 0
-                    ],
-                ),
-                ("best_dynamic", [r for r in validation if r["policy"]["kind"] == "frame"]),
-            ):
-                if pool:
-                    rival = max(pool, key=lambda r: r["robust_cvar10"])
-                    paired[label] = {
-                        "policies": [policy.name, rival["policy"]["name"]],
-                        "worlds": {
-                            name: paired_cvar_comparison(
-                                simulate(policy, m), simulate(Policy(**rival["policy"]), m)
-                            )
-                            for name, m in fresh.items()
-                        },
-                    }
             name = next(name for name in fresh if name.startswith("bootstrap/conservative/"))
             distribution = simulate(policy, fresh[name])
         table = current_liability_table(curve, date.fromisoformat(data["current_curve_date"]))
         limitations = [
             "Dated STRIPS-equivalent fair values use eligible issued Treasury cash flows, $100 team order increments and protected bridge cash. Interest STRIPS identifiers, dealer inventory/executable quotes, investor taxes and actual settlement still require review.",
-            "Jan 2027 starting curves are uncertain simulated states anchored to the latest observed curve; no investment return is earned before Jan 1. Fractional lead-month innovation scaling is provisional.",
+            "Jan 2027 curves use empirical daily same-horizon joint changes. Invalid whole vectors are not clipped; their probability mass receives conservative failure/zero-surplus allowance. This is model uncertainty, not knowledge of the future curve.",
             "Unmatched conservative assets are sellable Jan 2033 Treasury claims; rolling-cash sensitivity uses a one-year short-rate proxy. Neither counts as locked operating coverage.",
             "Current-vintage historical revisions and unavailable release timestamps prevent a certified point-in-time investable backtest.",
             "Exact funding bounds quantify finite Monte Carlo noise conditional on each model; they do not establish real-world 99% certainty.",
@@ -476,17 +705,33 @@ def main() -> None:
             limitations.append(
                 "A static baseline beat or was within the explicit simplicity tolerance of dynamic policies; dynamic complexity did not earn selection."
             )
+        if code_hash() != starting_code_hash:
+            raise ValueError("calculation code/tests/lock changed during this run; results invalidated")
         results = {
             "status": "experimental_unapproved",
             "run_timestamp": datetime.now(UTC).isoformat(),
+            "environment": environment_report(),
+            "quality_checks": quality,
             "mode": mode,
             "git": git_state(),
             "code_sha256": code_hash(),
             "config_hash": config_hash,
+            "original_config_hash": config_hash,
+            "final_results_hash_location": "evidence_manifest.json/final_results_sha256 (external to avoid a self-hash cycle)",
             "effective_config_hash": sha256(json.dumps(config, sort_keys=True).encode()).hexdigest(),
             "config": config,
             "training_seed": seed,
             "validation_seed": validation_seed,
+            "seeds": {
+                "training": seed,
+                "validation": validation_seed,
+                "paired_bootstrap": seed + 610000,
+                "sponsor": seed + 300000,
+                "walk_forward": seed + 200000,
+                "rate_holdout": "981731 + prefix row index",
+                "moment_integration": 918731,
+                "convergence": sim["convergence_seeds"],
+            },
             "training_paths_per_world": paths,
             "validation_paths_per_world": validation_paths,
             "data": data,
@@ -504,6 +749,7 @@ def main() -> None:
                 "team_model_choices": "policy parameters, funding hurdle, return worlds, rate support, costs, stresses and communication examples in effective config",
             },
             "rejected_methods": {
+                "independently_bounded_zero_yield_VAR": "Rejected in the wider-tail integration check: bounded zero nodes still produced implausible annual forward rates. The challenger now models smoothly bounded forwards and reconstructs zero yields; no validity-screen widening or clipping.",
                 "unbounded_yield_change_random_walk": "Rejected after full validation generated -17.08% nominal Treasury zero yields; earlier rankings invalidated, not reused",
                 "regime_switching": "No demonstrated out-of-sample decision benefit to justify extra transition parameters",
                 "black_box_policy": "Unnecessary for a three-parameter risk-capital rule plus explicit funding timing choice",
@@ -528,6 +774,15 @@ def main() -> None:
             "validation_diagnostics": validation_detail,
             "selected": selected,
             "frontier": frontier,
+            "uncertainty_aware_frontier": uncertainty,
+            "opening_feasibility": feasibility,
+            "conditional_opening_states": conditional_openings,
+            "rate_holdout": holdout,
+            "equity_rate_attribution": mapping,
+            "historical_failure_attribution": historical_failure_attribution(
+                panel, next(p for p in diagnostic_policies if p.name == "static_00"), sim["safe_sleeve"]
+            ),
+            "floor_priority_diagnostic": priority,
             "representative_policies": representatives,
             "objective_views": views,
             "execution_and_stability": execution,
@@ -537,6 +792,7 @@ def main() -> None:
             "structural_experiments": structural_experiments(),
             "baseline_audit": previous_baseline_audit(ROOT / config["output"]),
             "threshold_sensitivity": sensitivity,
+            "incremental_certainty_cost": certainty_cost,
             "static_comparison": [
                 {
                     "growth": row["policy"]["base_growth"],
@@ -552,8 +808,40 @@ def main() -> None:
             "walk_forward": walk,
             "sponsor_2031": sponsor,
             "limitations": limitations,
+            "human_choices": [
+                "funding hurdle",
+                "full-current versus contribution-aware funding",
+                "optional-facility downside preference",
+                "facility flexibility alpha",
+                "sponsor commitment confidence",
+            ],
+            "case_scope": {
+                "canonical_facts_basis": "provided team case facts in case.py",
+                "public_official_materials": "https://globalyouth.wharton.upenn.edu/competitions/investment-competition/faq/",
+                "tax_status": "Official 2026-27 case materials are in the registered-team portal. No supplied complete public/local case establishes a tax exclusion/account type. No tax rate or account facts invented; nominal case model with tax treatment left as an execution-scope limitation.",
+            },
+            "model1_policy_set": [
+                # All retained alternatives, not a client-approved growth cap.
+                {
+                    key: row[key]
+                    for key in (
+                        "policy",
+                        "uncertainty_status",
+                        "robust_q10",
+                        "robust_cvar10",
+                        "central_median",
+                        "worst_funding_lower_bound",
+                    )
+                }
+                for row in uncertainty
+            ],
         }
+        results.update(research_readiness(results))
         save_report(folder, results, training, validation, distribution, policy)
+        if args.full:
+            update_readme_result(ROOT, folder, results)
+            bundle, bundle_hash = evidence_bundle(folder, ROOT, results)
+            print(f"Private evidence bundle: {bundle}; SHA256 {bundle_hash}", flush=True)
         print_report(results, folder)
     except (ValueError, FileNotFoundError, KeyError, FloatingPointError, OSError) as error:
         parser.exit(

@@ -1,12 +1,12 @@
 # All settings below are provisional research/model choices, not case facts.
 data:
-  as_of: '2026-10-03' # Information cutoff; update consciously before refreshing.
+  as_of: '2026-10-05' # Deliberate final-pass information cutoff; refreshed once.
   history_start: '1980-01-31' # Consistent Svensson era; no missing-month imputation.
   cache: data # Raw snapshots and one manifest; downloads need --refresh-data.
 simulation:
   safe_sleeve: deadline_treasury # Unmatched conservative claim matures before first bill; locked bridge cash thereafter.
   safe_sleeve_sensitivity: [rolling_cash] # Challenge surplus results with an unmatched rolling short-rate proxy.
-  yield_bounds: [-0.02, 0.25] # Provisional continuous bounded-yield support; no clipped observations.
+  yield_bounds: [-0.02, 0.25] # Smooth zero support for blocks / forward support for VAR; no clipping.
   yield_bound_sensitivity: [[-0.01, 0.20], [-0.03, 0.30]] # Challenge state-dependent rate volatility.
   seed: 2027 # Candidate comparisons share paths; validation uses seed+100000.
   quick_paths: 1024 # Enough all-success paths to test a 99.5% hurdle in six worlds.
@@ -20,13 +20,18 @@ simulation:
   tail_bound: 8 # Conditional t innovations within +/-8 historical standard deviations.
   tail_bound_sensitivity: [6, 10] # Explicit finite-tail uncertainty, never silent clipping.
   history_start_sensitivity: ['2000-01-31'] # Challenge covariance/tails with a recent calibration era.
-  parameter_resamples: 3 # Joint block resamples of residuals estimate covariance uncertainty.
+  parameter_resamples: 5 # Innovation bootstrap histories REFIT PCA/VAR/dependence for finalists.
   walk_forward_paths: 1024 # Expanding-prefix policy selection before historical returns.
-  walk_forward_step_months: 12 # Annual prefix-estimated selections; monthly fixed-policy replays separately.
+  walk_forward_step_months: 3 # Quarterly prefix selections; neighboring starts are dependent.
   minimum_calibration_months: 120 # Ten prior years before a historical model is estimated.
   convergence_seeds: [402027, 502027] # Independent batches check tail and median stability.
   diagnostic_paths: 4000 # Shared subsets for execution/local-parameter checks; no final safety certification.
   sponsor_paths: 3000 # Conditional 2031->2033 continuations per state and world.
+  paired_bootstrap_replications: 999 # Paired path resamples; finite-simulation uncertainty only.
+  rate_holdout_paths: 2000 # Predictive distribution diagnostic, not a policy safety certificate.
+  rate_holdout_step_months: 36 # Prespecified three-year holdout starts, with 1/12-month targets.
+  rate_holdout_minimum_90_coverage: 0.65 # Demote materially underdispersed challenger; no post-test tuning.
+  rate_pass_through_sensitivity: [0.0, 0.5, 1.0] # Expected equity-rate mapping, not estimated truth.
 policy:
   funding_rules: [full_current_floor, contribution_aware] # Compare immediate full matching with inflow-aware PLANNING; never book future cash as secured.
   rebalance_months: 3 # Quarterly decisions, monthly markets; deposits trigger a decision.

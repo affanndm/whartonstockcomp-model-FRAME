@@ -119,3 +119,30 @@ def test_trade_cost_solver_stays_inside_feasible_budget():
     assert allocation.safe_assets[0] == pytest.approx(0.01 / 1.001, abs=1e-7)
     assert allocation.safe_assets[0] >= 0
     assert allocation.floor_value[0] + allocation.safe_assets[0] + fee[0] == pytest.approx(360660.01)
+
+
+def test_principal_strip_requires_observed_applicable_minimum():
+    """A parent minimum cannot silently certify a smaller modeled order unit."""
+    import pandas as pd
+
+    from frame.floor import strip_ladder
+
+    security = pd.DataFrame(
+        [
+            {
+                "strippable": "Yes",
+                "issue_date": pd.Timestamp("2026-01-01"),
+                "maturity_date": pd.Timestamp("2041-12-15"),
+                "cusip": "synthetic_parent",
+                "corpus_cusip": "synthetic_principal",
+                "min_strip_amt": 100.0,
+            }
+        ]
+    )
+    supported = strip_ladder(security)[-1]
+    assert supported["component_type"] == "principal"
+    assert supported["face_increment"] >= supported["observed_minimum_parent_strip_par"]
+    security.loc[0, "min_strip_amt"] = 1000.0
+    unsupported = strip_ladder(security)[-1]
+    assert unsupported["component_type"] == "interest"
+    assert unsupported["strip_cusip"] is None  # Never invent an interest CUSIP.

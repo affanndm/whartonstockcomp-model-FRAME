@@ -267,12 +267,24 @@ def test_return_conversion_and_uncertain_opening_curve():
         6,
         5,
         8,
-        lead_months=3,
+        opening_changes=panel[YIELD_COLUMNS].to_numpy()[3:] - panel[YIELD_COLUMNS].to_numpy()[:-3],
     )
     for market in worlds.values():
         assert market.returns.shape == (2048, 72)  # Lead months earn NO portfolio returns.
         assert np.std(market.curves[:, 0, 9]) > 0
         assert not np.any((market.curves == -0.02) | (market.curves == 0.25))
+        if market.name.startswith("student_t"):
+            from frame.market import forward_rates
+
+            forwards = forward_rates(market.curves)
+            assert np.all((forwards > -0.02) & (forwards < 0.25))
+            # Cumulative forward discounting reconstructs the SAME zero curve.
+            np.testing.assert_allclose(
+                np.cumsum(forwards, axis=-1) / np.arange(1, 16),
+                market.curves,
+                rtol=0,
+                atol=1e-14,
+            )
         assert np.expm1(
             market.returns.__array__().shape[1] / 6 * np.log1p(market.returns).mean()
         ) == pytest.approx(0.065, abs=0.005)
@@ -294,9 +306,16 @@ def test_future_observations_cannot_change_prefix_calibration():
     )
     first, _ = generate_worlds(panel, *args, cutoff=str(panel.index[129].date()))
     second, _ = generate_worlds(altered, *args, cutoff=str(panel.index[129].date()))
+    # The calibration slice must be EXACTLY invariant. BLAS/SVD evaluation can
+    # differ at a few ulps across memory layouts; 1e-14 in decimal returns/rates
+    # is far below financial precision and cannot conceal meaningful leakage.
+    np.testing.assert_array_equal(
+        joint_observations(panel, str(panel.index[129].date()))[0],
+        joint_observations(altered, str(panel.index[129].date()))[0],
+    )
     for name in first:
-        np.testing.assert_array_equal(first[name].returns, second[name].returns)
-        np.testing.assert_array_equal(first[name].curves, second[name].curves)
+        np.testing.assert_allclose(first[name].returns, second[name].returns, rtol=0, atol=1e-14)
+        np.testing.assert_allclose(first[name].curves, second[name].curves, rtol=0, atol=1e-14)
 
 
 def test_conditional_equity_and_rates_follow_same_full_path_law(monkeypatch):
@@ -328,7 +347,7 @@ def test_conditional_equity_and_rates_follow_same_full_path_law(monkeypatch):
         5,
         8,
         methods=("bootstrap",),
-        lead_months=3,
+        opening_changes=panel[YIELD_COLUMNS].to_numpy()[3:] - panel[YIELD_COLUMNS].to_numpy()[:-3],
     )
     path = next(iter(full.values()))
     continuation, _ = generate_worlds(
@@ -340,3 +359,59 @@ def test_conditional_equity_and_rates_follow_same_full_path_law(monkeypatch):
     np.testing.assert_allclose(resumed.curves, path.curves[:, 48:], rtol=0, atol=1e-14)
     np.testing.assert_allclose(resumed.returns, path.returns[:, 48:], rtol=0, atol=1e-14)
     assert np.all(np.diff(path.sampled_indices.reshape(3, 12, 6), axis=-1) == 1)
+
+
+def test_daily_opening_horizon_has_no_future_rows_or_independent_nodes(tmp_path):
+    from frame.data import opening_curve_changes
+
+    days = pd.bdate_range("2015-01-01", "2020-07-01")
+    lines = ["Date," + ",".join(CURRENT_YIELD_COLUMNS)]
+    for index, day in enumerate(days):
+        lines.append(str(day.date()) + "," + ",".join([str(3 + index * 0.0001)] * 30))
+    write_cache(tmp_path, {"gsw": "\n".join(lines).encode()})
+    changes, detail = opening_curve_changes(tmp_path, date(2020, 2, 28), date(2020, 6, 1))
+    assert detail["historical_range"][-1] == "2020-02-28"
+    assert detail["bank_observations"] > 50
+    np.testing.assert_allclose(changes, np.repeat(changes[:, :1], 15, axis=1), rtol=0, atol=1e-15)
+
+
+def test_parameter_ensemble_refits_persistence_and_preserves_prefix():
+    from frame.market import bounded_yield_state, fit_rate_model, refit_rate_model
+
+    panel = synthetic_panel()
+    latent = bounded_yield_state(panel[YIELD_COLUMNS].to_numpy(), (-0.02, 0.25))
+    baseline = fit_rate_model(latent)
+    refit, calibration, detail = refit_rate_model(
+        latent, np.log1p(panel.equity_return.to_numpy()[1:]), 6, 118
+    )
+    assert refit["spectral_radius"] < 1
+    assert not np.allclose(refit["transition"], baseline["transition"])
+    # Refitting a rotation inside the same retained span is insufficient:
+    # omitted historical curve variation must permit actual basis uncertainty.
+    assert max(detail["pca_subspace_angles_degrees"]) > 1e-4
+    assert calibration.shape == (len(panel) - 1, 16)
+    assert "PCA" in detail["refitted"] and "VAR persistence" in detail["refitted"]
+
+
+@pytest.mark.parametrize("method", ["bootstrap", "student_t"])
+def test_forward_arithmetic_and_geometric_anchors_match_generated_law(method):
+    panel = synthetic_panel()
+    worlds, detail = generate_worlds(
+        panel,
+        panel[YIELD_COLUMNS].iloc[-1].to_numpy(),
+        16000,
+        201,
+        {"base": {"annual_equity_risk_premium": 0.04, "equity_volatility_scale": 1}},
+        6,
+        5,
+        8,
+        methods=(method,),
+        rate_pass_through=0,
+        return_base_rf=0.04,
+    )
+    name, market = next(iter(worlds.items()))
+    annual = np.expm1(np.log1p(market.returns[:, :12]).sum(axis=1))
+    assert abs(annual.mean() - 0.08) < 4 * annual.std(ddof=1) / np.sqrt(len(annual))
+    target = detail["world_return_conventions"][name]["mean_annual_geometric_anchor"]
+    logs = np.log1p(market.returns[:, :12]).sum(axis=1)
+    assert abs(logs.mean() - np.log1p(target)) < 4 * logs.std(ddof=1) / np.sqrt(len(logs))
