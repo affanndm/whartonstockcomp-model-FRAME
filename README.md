@@ -336,8 +336,9 @@ FCF/earnings/EBIT yields; three-year/recent revenue and operating growth;
 leverage, interest coverage, cash/margin consistency; and benchmark-relative
 12-1 total-return momentum. Financial firms do not receive industrial multiples.
 Fixed directions, 5/95 winsorization and midrank percentiles make scores
-interpretable. At least eight valid same-SIC-sector peers enable sector-relative
-normalization; fallback to the covered global universe is flagged. Missing,
+interpretable. At least eight distinct valid same-SIC-sector issuers enable
+sector-relative normalization; share classes count once and global fallback is
+flagged. Missing,
 non-applicable and bad-data measures are separate from real zeros.
 
 Ranking requires 70% weighted feature coverage **and** 50% coverage in every
@@ -408,7 +409,7 @@ The first acquisition loaded SEC facts/submissions for all 60 covered companies;
 recorded. With no trusted security-price history, all automated ranks,
 current-price DCF findings and active shortlists are withheld. Filing-date,
 restatement, scoring, valuation, budget and full synthetic-pipeline checks pass
-in the complete **115-test suite**; synthetic outcomes are engineering evidence.
+in the complete **116-test suite**; synthetic outcomes are engineering evidence.
 The separate issuer research packet also flags ITOT's disclosed technology
 concentration and rounded holdings weights; it does not certify cutoff-date
 availability or silently turn incomplete weights into an accepted portfolio.

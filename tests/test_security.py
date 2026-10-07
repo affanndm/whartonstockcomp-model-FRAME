@@ -224,6 +224,24 @@ def test_scores_decompose_and_sector_peers_are_correct():
     assert table.data_coverage.min() == 1
 
 
+def test_share_classes_do_not_duplicate_scoring_peers_or_fill_missing_values():
+    panel = companies()
+    baseline = score_companies(panel, settings()).set_index("ticker")
+    duplicate = {**panel[0], "ticker": "second_class", "metrics": panel[0]["metrics"].copy()}
+    duplicate["metrics"]["fcf_yield"] = Measure(None, "unavailable")
+    expanded = score_companies([*panel, duplicate], settings()).set_index("ticker")
+    np.testing.assert_allclose(
+        baseline.normalized_fcf_margin, expanded.loc[baseline.index, "normalized_fcf_margin"]
+    )
+    assert pd.isna(expanded.loc["second_class", "normalized_fcf_yield"])
+    # Eight rows from seven issuers cannot satisfy an eight-company sector rule.
+    smaller = score_companies([*panel[:7], *panel[10:], duplicate], settings()).set_index("ticker")
+    assert "global fallback" in smaller.loc["0", "normalization_fcf_margin"]
+    duplicate["metrics"]["fcf_margin"] = Measure(999, "observed")
+    with pytest.raises(ValueError, match="conflicting same-issuer"):
+        score_companies([*panel, duplicate], settings())
+
+
 def test_missing_group_withholds_overall_rank_and_financials_excluded():
     panel = companies()
     panel[0]["metrics"]["relative_momentum_12_1"] = Measure(None, "unavailable")

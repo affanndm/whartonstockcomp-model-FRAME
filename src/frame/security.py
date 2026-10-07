@@ -743,6 +743,19 @@ def normalize(values: pd.Series, direction: int) -> pd.Series:
     return result
 
 
+def issuer_normalize(values: pd.Series, issuers: pd.Series, direction: int) -> pd.Series:
+    """One economic issuer contributes once; a second share class is not a peer.
+
+    Availability remains security-specific: a missing class value is never
+    filled from another class. Conflicting issuer ratios require reconciliation.
+    """
+    grouped = pd.DataFrame({"value": values, "issuer": issuers}).groupby("issuer", sort=False).value
+    if (grouped.nunique() > 1).any():
+        raise ValueError("conflicting same-issuer feature values; reconcile share-class economics")
+    reference = grouped.first().dropna()
+    return issuers.map(normalize(reference, direction)).where(values.notna())
+
+
 def score_companies(companies: list[dict], settings: dict, weights: dict | None = None) -> pd.DataFrame:
     """Every contribution decomposes to a direction-corrected peer percentile."""
     weights = weights or settings["weights"]
@@ -771,15 +784,28 @@ def score_companies(companies: list[dict], settings: dict, weights: dict | None 
     if table.empty:
         return table
     eligible = table.universe_qualified.astype(bool)
+    issuers = pd.Series(
+        [
+            "cik:" + str(int(cik)).zfill(10)
+            if pd.notna(cik) and str(cik).removesuffix(".0").isdigit()
+            else "ticker:" + ticker
+            for cik, ticker in zip(table.cik, table.ticker, strict=True)
+        ],
+        index=table.index,
+    )
+    table["peer_unit"] = "distinct SEC CIK; ticker fallback only when CIK unavailable"
     for group, features in GROUPS.items():
         normalized = []
         for feature, direction in features.items():
             raw = pd.to_numeric(table["raw_" + feature], errors="coerce").where(eligible)
-            column = normalize(raw, direction)
+            column = issuer_normalize(raw, issuers, direction)
             basis = pd.Series("global fallback: fewer than required sector peers", index=table.index)
             for sector, indices in table.groupby("sector").groups.items():
-                if raw.loc[indices].notna().sum() >= settings["minimum_sector_peers"]:
-                    column.loc[indices] = normalize(raw.loc[indices], direction)
+                if (
+                    issuers.loc[indices][raw.loc[indices].notna()].nunique()
+                    >= settings["minimum_sector_peers"]
+                ):
+                    column.loc[indices] = issuer_normalize(raw.loc[indices], issuers.loc[indices], direction)
                     basis.loc[indices] = "within SEC SIC sector: " + sector
             table["normalized_" + feature] = column
             table["normalization_" + feature] = basis
