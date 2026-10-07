@@ -1,0 +1,4243 @@
+{
+  "schema_version": 1,
+  "freeze_date": "2026-10-07T02:00:56.850551+00:00",
+  "analysis_date": "2026-10-07T01:56:18.612247+00:00",
+  "code_commit": {
+    "commit": "08149586a73263a6f75fb77297aaaea665def6b3",
+    "dirty": false
+  },
+  "code_sha256": "061f1ccabaeb19c8a80ff29acd1f7d14594236ba3fac9f36dc59b42b61de0d1a",
+  "clean_source_commit": "08149586a73263a6f75fb77297aaaea665def6b3",
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "python_executable": "C:\\Users\\nadee\\OneDrive\\Documents\\GitHub\\wharton-FRAME-model\\.venv\\Scripts\\python.exe",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "system": "Windows",
+    "machine": "AMD64",
+    "packages": {
+      "numpy": "2.5.3",
+      "pandas": "3.0.6",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2",
+      "PyYAML": "6.0.3",
+      "pytest": "9.1.1",
+      "ruff": "0.16.9"
+    }
+  },
+  "results_sha256": "21ebe158577236646aa8c1e554a222953c6019c4db865fecf4fdaa4a3c5b715f",
+  "evidence_directory": "outputs/20261007T004523268689Z",
+  "effective_config_hash": "2dbb8c32a9adc854fd6babad2e73363a0f774baab18431638eb5361a5fe6c4c0",
+  "evidence_bundle_sha256": "914a96d68fa5a3a8b67f72b1b7d7b0683703376d1a41f192e788b2a8bdecc072",
+  "data_hashes": {
+    "french": "593f4fbef03181bc0b22ff6292f217689dd1fb79355049ca905d95b262040a66",
+    "gsw": "379cae673092e64aea0baa58796b276ebc5c9c7f2c342d66e7b1fe1e52fd0421",
+    "erp": "99e6e026c9a8538455fa0cb18facea3e966a507a55add461e0b791160144ee67",
+    "french_fiz": "fc9e41cc3b66c62fa8f565a01fb4c8c0d7962c777303c46b8ab7102190b98ea2",
+    "treasury_securities": "d8e56e16598d78ad614c6d662b6dacdec7467c7b11020f700c7983adce26cc49"
+  },
+  "information_cutoff": "2026-10-05",
+  "status": "research freeze reviewed; client policy choices remain unapproved",
+  "funding_sensitivity": [
+    {
+      "required": 0.975,
+      "training_policy": "static_05",
+      "validated_policy": "static_05",
+      "validated_cvar10": 141000.2092183588,
+      "objective_views": {
+        "worst_world_cvar10": {
+          "policy": "static_10",
+          "objective_dollars": 141032.63216634232
+        },
+        "worst_world_q10": {
+          "policy": "static_05",
+          "objective_dollars": 161877.22427179423
+        },
+        "all_stochastic_world_cvar10": {
+          "policy": "static_10",
+          "objective_dollars": 140468.96922907946
+        },
+        "all_stochastic_world_q10": {
+          "policy": "static_05",
+          "objective_dollars": 161283.97104624726
+        },
+        "central_cvar10": {
+          "policy": "static_20",
+          "objective_dollars": 143200.5537187153
+        },
+        "robust_median_with_guardrail": {
+          "policy": "static_40",
+          "objective_dollars": 204575.1290964086
+        },
+        "downside_guardrail": {
+          "baseline_cvar10_retention": 0.9,
+          "minimum_dollars": 126355.55763348381,
+          "status": "illustrative unapproved client preference"
+        },
+        "pareto_policies": [
+          "static_05",
+          "static_10",
+          "static_20",
+          "static_30",
+          "static_40",
+          "static_50",
+          "static_60",
+          "static_70",
+          "static_80",
+          "static_90",
+          "static_100",
+          "frame_000",
+          "frame_001",
+          "frame_002",
+          "frame_003",
+          "frame_011",
+          "frame_012",
+          "frame_013",
+          "frame_018",
+          "frame_019",
+          "frame_024",
+          "frame_027",
+          "frame_028",
+          "frame_030",
+          "frame_031",
+          "frame_033",
+          "frame_034",
+          "bridge_static_40",
+          "bridge_static_50",
+          "bridge_static_80",
+          "bridge_static_90",
+          "bridge_static_100",
+          "bridge_frame_019",
+          "bridge_frame_028"
+        ]
+      },
+      "guardrail_sensitivity": {
+        "1.0": {
+          "policy": "static_10",
+          "objective_dollars": 199801.22033562177
+        },
+        "0.9": {
+          "policy": "static_40",
+          "objective_dollars": 204575.1290964086
+        },
+        "0.8": {
+          "policy": "static_60",
+          "objective_dollars": 206587.503261955
+        }
+      },
+      "feasible_policies": [
+        "static_00",
+        "static_01",
+        "static_02",
+        "static_05",
+        "static_10",
+        "static_20",
+        "static_30",
+        "static_40",
+        "static_50",
+        "static_60",
+        "static_70",
+        "static_80",
+        "static_90",
+        "static_100",
+        "frame_000",
+        "frame_001",
+        "frame_002",
+        "frame_003",
+        "frame_004",
+        "frame_005",
+        "frame_006",
+        "frame_008",
+        "frame_011",
+        "frame_012",
+        "frame_013",
+        "frame_018",
+        "frame_019",
+        "frame_024",
+        "frame_025",
+        "frame_027",
+        "frame_028",
+        "frame_030",
+        "frame_031",
+        "frame_033",
+        "frame_034",
+        "bridge_static_00",
+        "bridge_static_01",
+        "bridge_static_02",
+        "bridge_static_05",
+        "bridge_static_10",
+        "bridge_static_20",
+        "bridge_static_30",
+        "bridge_static_40",
+        "bridge_static_50",
+        "bridge_static_60",
+        "bridge_static_70",
+        "bridge_static_80",
+        "bridge_static_90",
+        "bridge_static_100",
+        "bridge_frame_018",
+        "bridge_frame_019",
+        "bridge_frame_028"
+      ],
+      "uncertainty_aware_frontier": [
+        {
+          "policy": {
+            "name": "static_00",
+            "base_growth": 0.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161367.76449350844,
+          "robust_cvar10": 140395.06403720423,
+          "central_median": 197324.83055549779,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_01",
+            "base_growth": 0.01,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161505.72239817667,
+          "robust_cvar10": 140563.33183580858,
+          "central_median": 197719.3641809943,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_02",
+            "base_growth": 0.02,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161692.4309290127,
+          "robust_cvar10": 140706.72935493733,
+          "central_median": 198177.59180540964,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_05",
+            "base_growth": 0.05,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 161877.22427179423,
+          "robust_cvar10": 141000.2092183588,
+          "central_median": 199685.58539696716,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_10",
+            "base_growth": 0.1,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 161835.65846524516,
+          "robust_cvar10": 141032.63216634232,
+          "central_median": 201785.80271788297,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_20",
+            "base_growth": 0.2,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 160143.39510318064,
+          "robust_cvar10": 139348.78929189983,
+          "central_median": 205788.85357577895,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_30",
+            "base_growth": 0.3,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 156735.37496458122,
+          "robust_cvar10": 135671.84171855752,
+          "central_median": 209575.45304330369,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_40",
+            "base_growth": 0.4,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 151736.5689291584,
+          "robust_cvar10": 130441.4582414141,
+          "central_median": 213441.65741765537,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_50",
+            "base_growth": 0.5,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 145990.20140548717,
+          "robust_cvar10": 124162.85615937704,
+          "central_median": 216945.35098986977,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_60",
+            "base_growth": 0.6,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 139639.58871586248,
+          "robust_cvar10": 117228.54863288943,
+          "central_median": 220584.9663988426,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_70",
+            "base_growth": 0.7,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 133358.3977046621,
+          "robust_cvar10": 110005.70164994732,
+          "central_median": 223741.96368443378,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_80",
+            "base_growth": 0.8,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 126895.95289533578,
+          "robust_cvar10": 102672.35572618688,
+          "central_median": 226970.38842047675,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_90",
+            "base_growth": 0.9,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 120142.68357245869,
+          "robust_cvar10": 95362.7216355302,
+          "central_median": 229957.25715025308,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_100",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 113387.84196246318,
+          "robust_cvar10": 88171.80998127632,
+          "central_median": 232528.4891653051,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_000",
+            "base_growth": 0.25,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 158570.5768808421,
+          "robust_cvar10": 137731.87052477218,
+          "central_median": 207729.2666249101,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_001",
+            "base_growth": 0.25,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 158576.07481407165,
+          "robust_cvar10": 137621.95200050905,
+          "central_median": 207717.53904721886,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_002",
+            "base_growth": 0.25,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 160099.67239462404,
+          "robust_cvar10": 139764.71702655096,
+          "central_median": 204728.6578609258,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_003",
+            "base_growth": 0.25,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 161109.5349902082,
+          "robust_cvar10": 140345.77524326256,
+          "central_median": 202045.5297601982,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_004",
+            "base_growth": 0.25,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161109.5349902082,
+          "robust_cvar10": 140305.32437773995,
+          "central_median": 202043.07283836222,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_005",
+            "base_growth": 0.25,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161524.71869113462,
+          "robust_cvar10": 140647.9595741765,
+          "central_median": 200868.7493274007,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_006",
+            "base_growth": 0.25,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161439.13057648047,
+          "robust_cvar10": 140470.9383472353,
+          "central_median": 198917.5992364045,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_008",
+            "base_growth": 0.25,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161405.77014891864,
+          "robust_cvar10": 140519.57035466892,
+          "central_median": 198637.09325014224,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_011",
+            "base_growth": 0.5,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 151889.09019102852,
+          "robust_cvar10": 133175.61693595324,
+          "central_median": 210497.04117515087,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_012",
+            "base_growth": 0.5,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 153157.966480299,
+          "robust_cvar10": 132044.10071002998,
+          "central_median": 211850.10200176467,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_013",
+            "base_growth": 0.5,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 153119.88713408212,
+          "robust_cvar10": 131867.78517274928,
+          "central_median": 211877.31850028716,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_018",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 130193.55689283367,
+          "robust_cvar10": 106332.6777454629,
+          "central_median": 225242.9090189327,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_019",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 128943.07501440195,
+          "robust_cvar10": 106513.56260295078,
+          "central_median": 225173.8309150546,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_024",
+            "base_growth": 0.75,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 146181.4383490174,
+          "robust_cvar10": 124062.71621993707,
+          "central_median": 215992.8766488194,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_025",
+            "base_growth": 0.75,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 145942.66475898807,
+          "robust_cvar10": 123824.24567863709,
+          "central_median": 215981.312386416,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_027",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 113331.13089281264,
+          "robust_cvar10": 88096.95436621975,
+          "central_median": 232254.52467338412,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_028",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 111070.53773101079,
+          "robust_cvar10": 89826.83463773417,
+          "central_median": 232108.84411185703,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_030",
+            "base_growth": 1.0,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 122466.62283136466,
+          "robust_cvar10": 97780.29690661341,
+          "central_median": 228615.81706127262,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_031",
+            "base_growth": 1.0,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 120575.98487404264,
+          "robust_cvar10": 98446.12283492135,
+          "central_median": 228480.36505870498,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_033",
+            "base_growth": 1.0,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 131077.9508770294,
+          "robust_cvar10": 106963.26494091934,
+          "central_median": 224413.3403219779,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_034",
+            "base_growth": 1.0,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 129687.02063081918,
+          "robust_cvar10": 106974.31477572219,
+          "central_median": 224353.8242201748,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_00",
+            "base_growth": 0.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155701.78845843286,
+          "robust_cvar10": 135373.03638812999,
+          "central_median": 195787.80249374977,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_01",
+            "base_growth": 0.01,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155844.6197628305,
+          "robust_cvar10": 135468.4780948082,
+          "central_median": 196319.78851081696,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_02",
+            "base_growth": 0.02,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155798.6227806024,
+          "robust_cvar10": 135542.43631237355,
+          "central_median": 196790.92894806276,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_05",
+            "base_growth": 0.05,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155962.6048543694,
+          "robust_cvar10": 135603.24872515324,
+          "central_median": 198210.12360739833,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_10",
+            "base_growth": 0.1,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155450.57978570097,
+          "robust_cvar10": 135190.9078915074,
+          "central_median": 200770.18173343624,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_20",
+            "base_growth": 0.2,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 152929.86475830496,
+          "robust_cvar10": 132583.6139702196,
+          "central_median": 205623.0899101386,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_30",
+            "base_growth": 0.3,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 149613.2165062372,
+          "robust_cvar10": 128079.57442664055,
+          "central_median": 210279.82980835013,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_40",
+            "base_growth": 0.4,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 144579.48207191328,
+          "robust_cvar10": 122201.70272351106,
+          "central_median": 214567.3190702738,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_50",
+            "base_growth": 0.5,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 138503.85966093387,
+          "robust_cvar10": 115471.30942973985,
+          "central_median": 218742.00134223734,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_60",
+            "base_growth": 0.6,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 132006.18489502466,
+          "robust_cvar10": 108251.77934314236,
+          "central_median": 222818.21471951937,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_70",
+            "base_growth": 0.7,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 125112.47623976342,
+          "robust_cvar10": 100748.22140546268,
+          "central_median": 226607.98818517145,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_80",
+            "base_growth": 0.8,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 118001.91374705553,
+          "robust_cvar10": 93185.76821735248,
+          "central_median": 230350.84982512062,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_90",
+            "base_growth": 0.9,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 110701.8725567771,
+          "robust_cvar10": 85728.18428425542,
+          "central_median": 233743.51652346345,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_100",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 103522.21128315714,
+          "robust_cvar10": 78441.40368011054,
+          "central_median": 236807.66057391276,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_frame_018",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 121624.9434934318,
+          "robust_cvar10": 96918.56353401046,
+          "central_median": 228543.45434477323,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_frame_019",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 119437.52836390825,
+          "robust_cvar10": 97508.31518458278,
+          "central_median": 228528.47277126898,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_frame_028",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 100960.83169930203,
+          "robust_cvar10": 81290.0541038622,
+          "central_median": 236631.478993233,
+          "worst_funding_lower_bound": 0.9968726451853328
+        }
+      ],
+      "reference_q10": 161877.22427179423,
+      "reference_median": 199685.58539696716
+    },
+    {
+      "required": 0.99,
+      "training_policy": "static_05",
+      "validated_policy": "static_05",
+      "validated_cvar10": 141000.2092183588,
+      "objective_views": {
+        "worst_world_cvar10": {
+          "policy": "static_10",
+          "objective_dollars": 141032.63216634232
+        },
+        "worst_world_q10": {
+          "policy": "static_05",
+          "objective_dollars": 161877.22427179423
+        },
+        "all_stochastic_world_cvar10": {
+          "policy": "static_10",
+          "objective_dollars": 140468.96922907946
+        },
+        "all_stochastic_world_q10": {
+          "policy": "static_05",
+          "objective_dollars": 161283.97104624726
+        },
+        "central_cvar10": {
+          "policy": "static_20",
+          "objective_dollars": 143200.5537187153
+        },
+        "robust_median_with_guardrail": {
+          "policy": "static_40",
+          "objective_dollars": 204575.1290964086
+        },
+        "downside_guardrail": {
+          "baseline_cvar10_retention": 0.9,
+          "minimum_dollars": 126355.55763348381,
+          "status": "illustrative unapproved client preference"
+        },
+        "pareto_policies": [
+          "static_05",
+          "static_10",
+          "static_20",
+          "static_30",
+          "static_40",
+          "static_50",
+          "static_60",
+          "static_70",
+          "static_80",
+          "static_90",
+          "static_100",
+          "frame_000",
+          "frame_001",
+          "frame_002",
+          "frame_003",
+          "frame_011",
+          "frame_012",
+          "frame_013",
+          "frame_018",
+          "frame_019",
+          "frame_024",
+          "frame_027",
+          "frame_028",
+          "frame_030",
+          "frame_031",
+          "frame_033",
+          "frame_034",
+          "bridge_static_40",
+          "bridge_static_50",
+          "bridge_static_80",
+          "bridge_static_90",
+          "bridge_static_100",
+          "bridge_frame_019",
+          "bridge_frame_028"
+        ]
+      },
+      "guardrail_sensitivity": {
+        "1.0": {
+          "policy": "static_10",
+          "objective_dollars": 199801.22033562177
+        },
+        "0.9": {
+          "policy": "static_40",
+          "objective_dollars": 204575.1290964086
+        },
+        "0.8": {
+          "policy": "static_60",
+          "objective_dollars": 206587.503261955
+        }
+      },
+      "feasible_policies": [
+        "static_00",
+        "static_01",
+        "static_02",
+        "static_05",
+        "static_10",
+        "static_20",
+        "static_30",
+        "static_40",
+        "static_50",
+        "static_60",
+        "static_70",
+        "static_80",
+        "static_90",
+        "static_100",
+        "frame_000",
+        "frame_001",
+        "frame_002",
+        "frame_003",
+        "frame_004",
+        "frame_005",
+        "frame_006",
+        "frame_008",
+        "frame_011",
+        "frame_012",
+        "frame_013",
+        "frame_018",
+        "frame_019",
+        "frame_024",
+        "frame_025",
+        "frame_027",
+        "frame_028",
+        "frame_030",
+        "frame_031",
+        "frame_033",
+        "frame_034",
+        "bridge_static_00",
+        "bridge_static_01",
+        "bridge_static_02",
+        "bridge_static_05",
+        "bridge_static_10",
+        "bridge_static_20",
+        "bridge_static_30",
+        "bridge_static_40",
+        "bridge_static_50",
+        "bridge_static_60",
+        "bridge_static_70",
+        "bridge_static_80",
+        "bridge_static_90",
+        "bridge_static_100",
+        "bridge_frame_018",
+        "bridge_frame_019",
+        "bridge_frame_028"
+      ],
+      "uncertainty_aware_frontier": [
+        {
+          "policy": {
+            "name": "static_00",
+            "base_growth": 0.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161367.76449350844,
+          "robust_cvar10": 140395.06403720423,
+          "central_median": 197324.83055549779,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_01",
+            "base_growth": 0.01,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161505.72239817667,
+          "robust_cvar10": 140563.33183580858,
+          "central_median": 197719.3641809943,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_02",
+            "base_growth": 0.02,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161692.4309290127,
+          "robust_cvar10": 140706.72935493733,
+          "central_median": 198177.59180540964,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_05",
+            "base_growth": 0.05,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 161877.22427179423,
+          "robust_cvar10": 141000.2092183588,
+          "central_median": 199685.58539696716,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_10",
+            "base_growth": 0.1,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 161835.65846524516,
+          "robust_cvar10": 141032.63216634232,
+          "central_median": 201785.80271788297,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_20",
+            "base_growth": 0.2,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 160143.39510318064,
+          "robust_cvar10": 139348.78929189983,
+          "central_median": 205788.85357577895,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_30",
+            "base_growth": 0.3,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 156735.37496458122,
+          "robust_cvar10": 135671.84171855752,
+          "central_median": 209575.45304330369,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_40",
+            "base_growth": 0.4,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 151736.5689291584,
+          "robust_cvar10": 130441.4582414141,
+          "central_median": 213441.65741765537,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_50",
+            "base_growth": 0.5,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 145990.20140548717,
+          "robust_cvar10": 124162.85615937704,
+          "central_median": 216945.35098986977,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_60",
+            "base_growth": 0.6,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 139639.58871586248,
+          "robust_cvar10": 117228.54863288943,
+          "central_median": 220584.9663988426,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_70",
+            "base_growth": 0.7,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 133358.3977046621,
+          "robust_cvar10": 110005.70164994732,
+          "central_median": 223741.96368443378,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_80",
+            "base_growth": 0.8,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 126895.95289533578,
+          "robust_cvar10": 102672.35572618688,
+          "central_median": 226970.38842047675,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_90",
+            "base_growth": 0.9,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 120142.68357245869,
+          "robust_cvar10": 95362.7216355302,
+          "central_median": 229957.25715025308,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_100",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 113387.84196246318,
+          "robust_cvar10": 88171.80998127632,
+          "central_median": 232528.4891653051,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_000",
+            "base_growth": 0.25,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 158570.5768808421,
+          "robust_cvar10": 137731.87052477218,
+          "central_median": 207729.2666249101,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_001",
+            "base_growth": 0.25,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 158576.07481407165,
+          "robust_cvar10": 137621.95200050905,
+          "central_median": 207717.53904721886,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_002",
+            "base_growth": 0.25,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 160099.67239462404,
+          "robust_cvar10": 139764.71702655096,
+          "central_median": 204728.6578609258,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_003",
+            "base_growth": 0.25,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 161109.5349902082,
+          "robust_cvar10": 140345.77524326256,
+          "central_median": 202045.5297601982,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_004",
+            "base_growth": 0.25,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161109.5349902082,
+          "robust_cvar10": 140305.32437773995,
+          "central_median": 202043.07283836222,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_005",
+            "base_growth": 0.25,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161524.71869113462,
+          "robust_cvar10": 140647.9595741765,
+          "central_median": 200868.7493274007,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_006",
+            "base_growth": 0.25,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161439.13057648047,
+          "robust_cvar10": 140470.9383472353,
+          "central_median": 198917.5992364045,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_008",
+            "base_growth": 0.25,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161405.77014891864,
+          "robust_cvar10": 140519.57035466892,
+          "central_median": 198637.09325014224,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_011",
+            "base_growth": 0.5,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 151889.09019102852,
+          "robust_cvar10": 133175.61693595324,
+          "central_median": 210497.04117515087,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_012",
+            "base_growth": 0.5,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 153157.966480299,
+          "robust_cvar10": 132044.10071002998,
+          "central_median": 211850.10200176467,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_013",
+            "base_growth": 0.5,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 153119.88713408212,
+          "robust_cvar10": 131867.78517274928,
+          "central_median": 211877.31850028716,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_018",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 130193.55689283367,
+          "robust_cvar10": 106332.6777454629,
+          "central_median": 225242.9090189327,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_019",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 128943.07501440195,
+          "robust_cvar10": 106513.56260295078,
+          "central_median": 225173.8309150546,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_024",
+            "base_growth": 0.75,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 146181.4383490174,
+          "robust_cvar10": 124062.71621993707,
+          "central_median": 215992.8766488194,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_025",
+            "base_growth": 0.75,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 145942.66475898807,
+          "robust_cvar10": 123824.24567863709,
+          "central_median": 215981.312386416,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_027",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 113331.13089281264,
+          "robust_cvar10": 88096.95436621975,
+          "central_median": 232254.52467338412,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_028",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 111070.53773101079,
+          "robust_cvar10": 89826.83463773417,
+          "central_median": 232108.84411185703,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_030",
+            "base_growth": 1.0,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 122466.62283136466,
+          "robust_cvar10": 97780.29690661341,
+          "central_median": 228615.81706127262,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_031",
+            "base_growth": 1.0,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 120575.98487404264,
+          "robust_cvar10": 98446.12283492135,
+          "central_median": 228480.36505870498,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_033",
+            "base_growth": 1.0,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 131077.9508770294,
+          "robust_cvar10": 106963.26494091934,
+          "central_median": 224413.3403219779,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_034",
+            "base_growth": 1.0,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 129687.02063081918,
+          "robust_cvar10": 106974.31477572219,
+          "central_median": 224353.8242201748,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_00",
+            "base_growth": 0.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155701.78845843286,
+          "robust_cvar10": 135373.03638812999,
+          "central_median": 195787.80249374977,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_01",
+            "base_growth": 0.01,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155844.6197628305,
+          "robust_cvar10": 135468.4780948082,
+          "central_median": 196319.78851081696,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_02",
+            "base_growth": 0.02,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155798.6227806024,
+          "robust_cvar10": 135542.43631237355,
+          "central_median": 196790.92894806276,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_05",
+            "base_growth": 0.05,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155962.6048543694,
+          "robust_cvar10": 135603.24872515324,
+          "central_median": 198210.12360739833,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_10",
+            "base_growth": 0.1,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155450.57978570097,
+          "robust_cvar10": 135190.9078915074,
+          "central_median": 200770.18173343624,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_20",
+            "base_growth": 0.2,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 152929.86475830496,
+          "robust_cvar10": 132583.6139702196,
+          "central_median": 205623.0899101386,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_30",
+            "base_growth": 0.3,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 149613.2165062372,
+          "robust_cvar10": 128079.57442664055,
+          "central_median": 210279.82980835013,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_40",
+            "base_growth": 0.4,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 144579.48207191328,
+          "robust_cvar10": 122201.70272351106,
+          "central_median": 214567.3190702738,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_50",
+            "base_growth": 0.5,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 138503.85966093387,
+          "robust_cvar10": 115471.30942973985,
+          "central_median": 218742.00134223734,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_60",
+            "base_growth": 0.6,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 132006.18489502466,
+          "robust_cvar10": 108251.77934314236,
+          "central_median": 222818.21471951937,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_70",
+            "base_growth": 0.7,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 125112.47623976342,
+          "robust_cvar10": 100748.22140546268,
+          "central_median": 226607.98818517145,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_80",
+            "base_growth": 0.8,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 118001.91374705553,
+          "robust_cvar10": 93185.76821735248,
+          "central_median": 230350.84982512062,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_90",
+            "base_growth": 0.9,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 110701.8725567771,
+          "robust_cvar10": 85728.18428425542,
+          "central_median": 233743.51652346345,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_100",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 103522.21128315714,
+          "robust_cvar10": 78441.40368011054,
+          "central_median": 236807.66057391276,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_frame_018",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 121624.9434934318,
+          "robust_cvar10": 96918.56353401046,
+          "central_median": 228543.45434477323,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_frame_019",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 119437.52836390825,
+          "robust_cvar10": 97508.31518458278,
+          "central_median": 228528.47277126898,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_frame_028",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 100960.83169930203,
+          "robust_cvar10": 81290.0541038622,
+          "central_median": 236631.478993233,
+          "worst_funding_lower_bound": 0.9968726451853328
+        }
+      ],
+      "reference_q10": 161877.22427179423,
+      "reference_median": 199685.58539696716
+    },
+    {
+      "required": 0.995,
+      "training_policy": "static_05",
+      "validated_policy": "static_05",
+      "validated_cvar10": 141000.2092183588,
+      "objective_views": {
+        "worst_world_cvar10": {
+          "policy": "static_10",
+          "objective_dollars": 141032.63216634232
+        },
+        "worst_world_q10": {
+          "policy": "static_05",
+          "objective_dollars": 161877.22427179423
+        },
+        "all_stochastic_world_cvar10": {
+          "policy": "static_10",
+          "objective_dollars": 140468.96922907946
+        },
+        "all_stochastic_world_q10": {
+          "policy": "static_05",
+          "objective_dollars": 161283.97104624726
+        },
+        "central_cvar10": {
+          "policy": "static_20",
+          "objective_dollars": 143200.5537187153
+        },
+        "robust_median_with_guardrail": {
+          "policy": "static_40",
+          "objective_dollars": 204575.1290964086
+        },
+        "downside_guardrail": {
+          "baseline_cvar10_retention": 0.9,
+          "minimum_dollars": 126355.55763348381,
+          "status": "illustrative unapproved client preference"
+        },
+        "pareto_policies": [
+          "static_05",
+          "static_10",
+          "static_20",
+          "static_30",
+          "static_40",
+          "static_50",
+          "static_60",
+          "static_70",
+          "static_80",
+          "static_90",
+          "static_100",
+          "frame_000",
+          "frame_001",
+          "frame_002",
+          "frame_003",
+          "frame_011",
+          "frame_012",
+          "frame_013",
+          "frame_018",
+          "frame_019",
+          "frame_024",
+          "frame_027",
+          "frame_028",
+          "frame_030",
+          "frame_031",
+          "frame_033",
+          "frame_034",
+          "bridge_static_40",
+          "bridge_static_50",
+          "bridge_static_80",
+          "bridge_static_90",
+          "bridge_static_100",
+          "bridge_frame_019",
+          "bridge_frame_028"
+        ]
+      },
+      "guardrail_sensitivity": {
+        "1.0": {
+          "policy": "static_10",
+          "objective_dollars": 199801.22033562177
+        },
+        "0.9": {
+          "policy": "static_40",
+          "objective_dollars": 204575.1290964086
+        },
+        "0.8": {
+          "policy": "static_60",
+          "objective_dollars": 206587.503261955
+        }
+      },
+      "feasible_policies": [
+        "static_00",
+        "static_01",
+        "static_02",
+        "static_05",
+        "static_10",
+        "static_20",
+        "static_30",
+        "static_40",
+        "static_50",
+        "static_60",
+        "static_70",
+        "static_80",
+        "static_90",
+        "static_100",
+        "frame_000",
+        "frame_001",
+        "frame_002",
+        "frame_003",
+        "frame_004",
+        "frame_005",
+        "frame_006",
+        "frame_008",
+        "frame_011",
+        "frame_012",
+        "frame_013",
+        "frame_018",
+        "frame_019",
+        "frame_024",
+        "frame_025",
+        "frame_027",
+        "frame_028",
+        "frame_030",
+        "frame_031",
+        "frame_033",
+        "frame_034",
+        "bridge_static_00",
+        "bridge_static_01",
+        "bridge_static_02",
+        "bridge_static_05",
+        "bridge_static_10",
+        "bridge_static_20",
+        "bridge_static_30",
+        "bridge_static_40",
+        "bridge_static_50",
+        "bridge_static_60",
+        "bridge_static_70",
+        "bridge_static_80",
+        "bridge_static_90",
+        "bridge_static_100",
+        "bridge_frame_018",
+        "bridge_frame_019",
+        "bridge_frame_028"
+      ],
+      "uncertainty_aware_frontier": [
+        {
+          "policy": {
+            "name": "static_00",
+            "base_growth": 0.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161367.76449350844,
+          "robust_cvar10": 140395.06403720423,
+          "central_median": 197324.83055549779,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_01",
+            "base_growth": 0.01,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161505.72239817667,
+          "robust_cvar10": 140563.33183580858,
+          "central_median": 197719.3641809943,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_02",
+            "base_growth": 0.02,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161692.4309290127,
+          "robust_cvar10": 140706.72935493733,
+          "central_median": 198177.59180540964,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_05",
+            "base_growth": 0.05,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 161877.22427179423,
+          "robust_cvar10": 141000.2092183588,
+          "central_median": 199685.58539696716,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_10",
+            "base_growth": 0.1,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 161835.65846524516,
+          "robust_cvar10": 141032.63216634232,
+          "central_median": 201785.80271788297,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_20",
+            "base_growth": 0.2,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 160143.39510318064,
+          "robust_cvar10": 139348.78929189983,
+          "central_median": 205788.85357577895,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_30",
+            "base_growth": 0.3,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 156735.37496458122,
+          "robust_cvar10": 135671.84171855752,
+          "central_median": 209575.45304330369,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_40",
+            "base_growth": 0.4,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 151736.5689291584,
+          "robust_cvar10": 130441.4582414141,
+          "central_median": 213441.65741765537,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_50",
+            "base_growth": 0.5,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 145990.20140548717,
+          "robust_cvar10": 124162.85615937704,
+          "central_median": 216945.35098986977,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_60",
+            "base_growth": 0.6,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 139639.58871586248,
+          "robust_cvar10": 117228.54863288943,
+          "central_median": 220584.9663988426,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_70",
+            "base_growth": 0.7,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 133358.3977046621,
+          "robust_cvar10": 110005.70164994732,
+          "central_median": 223741.96368443378,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_80",
+            "base_growth": 0.8,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 126895.95289533578,
+          "robust_cvar10": 102672.35572618688,
+          "central_median": 226970.38842047675,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_90",
+            "base_growth": 0.9,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 120142.68357245869,
+          "robust_cvar10": 95362.7216355302,
+          "central_median": 229957.25715025308,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "static_100",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 113387.84196246318,
+          "robust_cvar10": 88171.80998127632,
+          "central_median": 232528.4891653051,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_000",
+            "base_growth": 0.25,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 158570.5768808421,
+          "robust_cvar10": 137731.87052477218,
+          "central_median": 207729.2666249101,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_001",
+            "base_growth": 0.25,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 158576.07481407165,
+          "robust_cvar10": 137621.95200050905,
+          "central_median": 207717.53904721886,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_002",
+            "base_growth": 0.25,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 160099.67239462404,
+          "robust_cvar10": 139764.71702655096,
+          "central_median": 204728.6578609258,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_003",
+            "base_growth": 0.25,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 161109.5349902082,
+          "robust_cvar10": 140345.77524326256,
+          "central_median": 202045.5297601982,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_004",
+            "base_growth": 0.25,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161109.5349902082,
+          "robust_cvar10": 140305.32437773995,
+          "central_median": 202043.07283836222,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_005",
+            "base_growth": 0.25,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161524.71869113462,
+          "robust_cvar10": 140647.9595741765,
+          "central_median": 200868.7493274007,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_006",
+            "base_growth": 0.25,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161439.13057648047,
+          "robust_cvar10": 140470.9383472353,
+          "central_median": 198917.5992364045,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_008",
+            "base_growth": 0.25,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 161405.77014891864,
+          "robust_cvar10": 140519.57035466892,
+          "central_median": 198637.09325014224,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_011",
+            "base_growth": 0.5,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.6,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 151889.09019102852,
+          "robust_cvar10": 133175.61693595324,
+          "central_median": 210497.04117515087,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_012",
+            "base_growth": 0.5,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 153157.966480299,
+          "robust_cvar10": 132044.10071002998,
+          "central_median": 211850.10200176467,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_013",
+            "base_growth": 0.5,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 153119.88713408212,
+          "robust_cvar10": 131867.78517274928,
+          "central_median": 211877.31850028716,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_018",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 130193.55689283367,
+          "robust_cvar10": 106332.6777454629,
+          "central_median": 225242.9090189327,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_019",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 128943.07501440195,
+          "robust_cvar10": 106513.56260295078,
+          "central_median": 225173.8309150546,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_024",
+            "base_growth": 0.75,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 146181.4383490174,
+          "robust_cvar10": 124062.71621993707,
+          "central_median": 215992.8766488194,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_025",
+            "base_growth": 0.75,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 145942.66475898807,
+          "robust_cvar10": 123824.24567863709,
+          "central_median": 215981.312386416,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_027",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 113331.13089281264,
+          "robust_cvar10": 88096.95436621975,
+          "central_median": 232254.52467338412,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_028",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 111070.53773101079,
+          "robust_cvar10": 89826.83463773417,
+          "central_median": 232108.84411185703,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_030",
+            "base_growth": 1.0,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 122466.62283136466,
+          "robust_cvar10": 97780.29690661341,
+          "central_median": 228615.81706127262,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_031",
+            "base_growth": 1.0,
+            "time_derisk": 0.25,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 120575.98487404264,
+          "robust_cvar10": 98446.12283492135,
+          "central_median": 228480.36505870498,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_033",
+            "base_growth": 1.0,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 131077.9508770294,
+          "robust_cvar10": 106963.26494091934,
+          "central_median": 224413.3403219779,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "frame_034",
+            "base_growth": 1.0,
+            "time_derisk": 0.5,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "full_current_floor",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 129687.02063081918,
+          "robust_cvar10": 106974.31477572219,
+          "central_median": 224353.8242201748,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_00",
+            "base_growth": 0.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155701.78845843286,
+          "robust_cvar10": 135373.03638812999,
+          "central_median": 195787.80249374977,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_01",
+            "base_growth": 0.01,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155844.6197628305,
+          "robust_cvar10": 135468.4780948082,
+          "central_median": 196319.78851081696,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_02",
+            "base_growth": 0.02,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155798.6227806024,
+          "robust_cvar10": 135542.43631237355,
+          "central_median": 196790.92894806276,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_05",
+            "base_growth": 0.05,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155962.6048543694,
+          "robust_cvar10": 135603.24872515324,
+          "central_median": 198210.12360739833,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_10",
+            "base_growth": 0.1,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 155450.57978570097,
+          "robust_cvar10": 135190.9078915074,
+          "central_median": 200770.18173343624,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_20",
+            "base_growth": 0.2,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 152929.86475830496,
+          "robust_cvar10": 132583.6139702196,
+          "central_median": 205623.0899101386,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_30",
+            "base_growth": 0.3,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 149613.2165062372,
+          "robust_cvar10": 128079.57442664055,
+          "central_median": 210279.82980835013,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_40",
+            "base_growth": 0.4,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 144579.48207191328,
+          "robust_cvar10": 122201.70272351106,
+          "central_median": 214567.3190702738,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_50",
+            "base_growth": 0.5,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 138503.85966093387,
+          "robust_cvar10": 115471.30942973985,
+          "central_median": 218742.00134223734,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_60",
+            "base_growth": 0.6,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 132006.18489502466,
+          "robust_cvar10": 108251.77934314236,
+          "central_median": 222818.21471951937,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_70",
+            "base_growth": 0.7,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 125112.47623976342,
+          "robust_cvar10": 100748.22140546268,
+          "central_median": 226607.98818517145,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_80",
+            "base_growth": 0.8,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 118001.91374705553,
+          "robust_cvar10": 93185.76821735248,
+          "central_median": 230350.84982512062,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_90",
+            "base_growth": 0.9,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 110701.8725567771,
+          "robust_cvar10": 85728.18428425542,
+          "central_median": 233743.51652346345,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_static_100",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.25,
+            "kind": "static",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 103522.21128315714,
+          "robust_cvar10": 78441.40368011054,
+          "central_median": 236807.66057391276,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_frame_018",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.15,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "estimated_dominated_statistically_unresolved",
+          "robust_q10": 121624.9434934318,
+          "robust_cvar10": 96918.56353401046,
+          "central_median": 228543.45434477323,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_frame_019",
+            "base_growth": 0.75,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 119437.52836390825,
+          "robust_cvar10": 97508.31518458278,
+          "central_median": 228528.47277126898,
+          "worst_funding_lower_bound": 0.9968726451853328
+        },
+        {
+          "policy": {
+            "name": "bridge_frame_028",
+            "base_growth": 1.0,
+            "time_derisk": 0.0,
+            "risk_capacity_target": 0.3,
+            "kind": "frame",
+            "rebalance_months": 3,
+            "transaction_cost_bps": 10,
+            "funding_rule": "contribution_aware",
+            "floor_price_buffer_bps": 0.0
+          },
+          "uncertainty_status": "non_dominated",
+          "robust_q10": 100960.83169930203,
+          "robust_cvar10": 81290.0541038622,
+          "central_median": 236631.478993233,
+          "worst_funding_lower_bound": 0.9968726451853328
+        }
+      ],
+      "reference_q10": 161877.22427179423,
+      "reference_median": 199685.58539696716
+    }
+  ],
+  "acceptable_policy_set": [
+    {
+      "policy": {
+        "name": "static_00",
+        "base_growth": 0.0,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 161367.76449350844,
+      "robust_cvar10": 140395.06403720423,
+      "central_median": 197324.83055549779,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_01",
+        "base_growth": 0.01,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 161505.72239817667,
+      "robust_cvar10": 140563.33183580858,
+      "central_median": 197719.3641809943,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_02",
+        "base_growth": 0.02,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 161692.4309290127,
+      "robust_cvar10": 140706.72935493733,
+      "central_median": 198177.59180540964,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_05",
+        "base_growth": 0.05,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 161877.22427179423,
+      "robust_cvar10": 141000.2092183588,
+      "central_median": 199685.58539696716,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_10",
+        "base_growth": 0.1,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 161835.65846524516,
+      "robust_cvar10": 141032.63216634232,
+      "central_median": 201785.80271788297,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_20",
+        "base_growth": 0.2,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 160143.39510318064,
+      "robust_cvar10": 139348.78929189983,
+      "central_median": 205788.85357577895,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_30",
+        "base_growth": 0.3,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 156735.37496458122,
+      "robust_cvar10": 135671.84171855752,
+      "central_median": 209575.45304330369,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_40",
+        "base_growth": 0.4,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 151736.5689291584,
+      "robust_cvar10": 130441.4582414141,
+      "central_median": 213441.65741765537,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_50",
+        "base_growth": 0.5,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 145990.20140548717,
+      "robust_cvar10": 124162.85615937704,
+      "central_median": 216945.35098986977,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_60",
+        "base_growth": 0.6,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 139639.58871586248,
+      "robust_cvar10": 117228.54863288943,
+      "central_median": 220584.9663988426,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_70",
+        "base_growth": 0.7,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 133358.3977046621,
+      "robust_cvar10": 110005.70164994732,
+      "central_median": 223741.96368443378,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_80",
+        "base_growth": 0.8,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 126895.95289533578,
+      "robust_cvar10": 102672.35572618688,
+      "central_median": 226970.38842047675,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_90",
+        "base_growth": 0.9,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 120142.68357245869,
+      "robust_cvar10": 95362.7216355302,
+      "central_median": 229957.25715025308,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "static_100",
+        "base_growth": 1.0,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 113387.84196246318,
+      "robust_cvar10": 88171.80998127632,
+      "central_median": 232528.4891653051,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_000",
+        "base_growth": 0.25,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.15,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 158570.5768808421,
+      "robust_cvar10": 137731.87052477218,
+      "central_median": 207729.2666249101,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_001",
+        "base_growth": 0.25,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.3,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 158576.07481407165,
+      "robust_cvar10": 137621.95200050905,
+      "central_median": 207717.53904721886,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_002",
+        "base_growth": 0.25,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.6,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 160099.67239462404,
+      "robust_cvar10": 139764.71702655096,
+      "central_median": 204728.6578609258,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_003",
+        "base_growth": 0.25,
+        "time_derisk": 0.25,
+        "risk_capacity_target": 0.15,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 161109.5349902082,
+      "robust_cvar10": 140345.77524326256,
+      "central_median": 202045.5297601982,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_004",
+        "base_growth": 0.25,
+        "time_derisk": 0.25,
+        "risk_capacity_target": 0.3,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 161109.5349902082,
+      "robust_cvar10": 140305.32437773995,
+      "central_median": 202043.07283836222,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_005",
+        "base_growth": 0.25,
+        "time_derisk": 0.25,
+        "risk_capacity_target": 0.6,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 161524.71869113462,
+      "robust_cvar10": 140647.9595741765,
+      "central_median": 200868.7493274007,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_006",
+        "base_growth": 0.25,
+        "time_derisk": 0.5,
+        "risk_capacity_target": 0.15,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 161439.13057648047,
+      "robust_cvar10": 140470.9383472353,
+      "central_median": 198917.5992364045,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_008",
+        "base_growth": 0.25,
+        "time_derisk": 0.5,
+        "risk_capacity_target": 0.6,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 161405.77014891864,
+      "robust_cvar10": 140519.57035466892,
+      "central_median": 198637.09325014224,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_011",
+        "base_growth": 0.5,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.6,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 151889.09019102852,
+      "robust_cvar10": 133175.61693595324,
+      "central_median": 210497.04117515087,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_012",
+        "base_growth": 0.5,
+        "time_derisk": 0.25,
+        "risk_capacity_target": 0.15,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 153157.966480299,
+      "robust_cvar10": 132044.10071002998,
+      "central_median": 211850.10200176467,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_013",
+        "base_growth": 0.5,
+        "time_derisk": 0.25,
+        "risk_capacity_target": 0.3,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 153119.88713408212,
+      "robust_cvar10": 131867.78517274928,
+      "central_median": 211877.31850028716,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_018",
+        "base_growth": 0.75,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.15,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 130193.55689283367,
+      "robust_cvar10": 106332.6777454629,
+      "central_median": 225242.9090189327,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_019",
+        "base_growth": 0.75,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.3,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 128943.07501440195,
+      "robust_cvar10": 106513.56260295078,
+      "central_median": 225173.8309150546,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_024",
+        "base_growth": 0.75,
+        "time_derisk": 0.5,
+        "risk_capacity_target": 0.15,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 146181.4383490174,
+      "robust_cvar10": 124062.71621993707,
+      "central_median": 215992.8766488194,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_025",
+        "base_growth": 0.75,
+        "time_derisk": 0.5,
+        "risk_capacity_target": 0.3,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 145942.66475898807,
+      "robust_cvar10": 123824.24567863709,
+      "central_median": 215981.312386416,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_027",
+        "base_growth": 1.0,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.15,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 113331.13089281264,
+      "robust_cvar10": 88096.95436621975,
+      "central_median": 232254.52467338412,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_028",
+        "base_growth": 1.0,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.3,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 111070.53773101079,
+      "robust_cvar10": 89826.83463773417,
+      "central_median": 232108.84411185703,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_030",
+        "base_growth": 1.0,
+        "time_derisk": 0.25,
+        "risk_capacity_target": 0.15,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 122466.62283136466,
+      "robust_cvar10": 97780.29690661341,
+      "central_median": 228615.81706127262,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_031",
+        "base_growth": 1.0,
+        "time_derisk": 0.25,
+        "risk_capacity_target": 0.3,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 120575.98487404264,
+      "robust_cvar10": 98446.12283492135,
+      "central_median": 228480.36505870498,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_033",
+        "base_growth": 1.0,
+        "time_derisk": 0.5,
+        "risk_capacity_target": 0.15,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 131077.9508770294,
+      "robust_cvar10": 106963.26494091934,
+      "central_median": 224413.3403219779,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "frame_034",
+        "base_growth": 1.0,
+        "time_derisk": 0.5,
+        "risk_capacity_target": 0.3,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "full_current_floor",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 129687.02063081918,
+      "robust_cvar10": 106974.31477572219,
+      "central_median": 224353.8242201748,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_00",
+        "base_growth": 0.0,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 155701.78845843286,
+      "robust_cvar10": 135373.03638812999,
+      "central_median": 195787.80249374977,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_01",
+        "base_growth": 0.01,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 155844.6197628305,
+      "robust_cvar10": 135468.4780948082,
+      "central_median": 196319.78851081696,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_02",
+        "base_growth": 0.02,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 155798.6227806024,
+      "robust_cvar10": 135542.43631237355,
+      "central_median": 196790.92894806276,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_05",
+        "base_growth": 0.05,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 155962.6048543694,
+      "robust_cvar10": 135603.24872515324,
+      "central_median": 198210.12360739833,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_10",
+        "base_growth": 0.1,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 155450.57978570097,
+      "robust_cvar10": 135190.9078915074,
+      "central_median": 200770.18173343624,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_20",
+        "base_growth": 0.2,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 152929.86475830496,
+      "robust_cvar10": 132583.6139702196,
+      "central_median": 205623.0899101386,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_30",
+        "base_growth": 0.3,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 149613.2165062372,
+      "robust_cvar10": 128079.57442664055,
+      "central_median": 210279.82980835013,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_40",
+        "base_growth": 0.4,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 144579.48207191328,
+      "robust_cvar10": 122201.70272351106,
+      "central_median": 214567.3190702738,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_50",
+        "base_growth": 0.5,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 138503.85966093387,
+      "robust_cvar10": 115471.30942973985,
+      "central_median": 218742.00134223734,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_60",
+        "base_growth": 0.6,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 132006.18489502466,
+      "robust_cvar10": 108251.77934314236,
+      "central_median": 222818.21471951937,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_70",
+        "base_growth": 0.7,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 125112.47623976342,
+      "robust_cvar10": 100748.22140546268,
+      "central_median": 226607.98818517145,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_80",
+        "base_growth": 0.8,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 118001.91374705553,
+      "robust_cvar10": 93185.76821735248,
+      "central_median": 230350.84982512062,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_90",
+        "base_growth": 0.9,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 110701.8725567771,
+      "robust_cvar10": 85728.18428425542,
+      "central_median": 233743.51652346345,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_static_100",
+        "base_growth": 1.0,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.25,
+        "kind": "static",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 103522.21128315714,
+      "robust_cvar10": 78441.40368011054,
+      "central_median": 236807.66057391276,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_frame_018",
+        "base_growth": 0.75,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.15,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "estimated_dominated_statistically_unresolved",
+      "robust_q10": 121624.9434934318,
+      "robust_cvar10": 96918.56353401046,
+      "central_median": 228543.45434477323,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_frame_019",
+        "base_growth": 0.75,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.3,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 119437.52836390825,
+      "robust_cvar10": 97508.31518458278,
+      "central_median": 228528.47277126898,
+      "worst_funding_lower_bound": 0.9968726451853328
+    },
+    {
+      "policy": {
+        "name": "bridge_frame_028",
+        "base_growth": 1.0,
+        "time_derisk": 0.0,
+        "risk_capacity_target": 0.3,
+        "kind": "frame",
+        "rebalance_months": 3,
+        "transaction_cost_bps": 10,
+        "funding_rule": "contribution_aware",
+        "floor_price_buffer_bps": 0.0
+      },
+      "uncertainty_status": "non_dominated",
+      "robust_q10": 100960.83169930203,
+      "robust_cvar10": 81290.0541038622,
+      "central_median": 236631.478993233,
+      "worst_funding_lower_bound": 0.9968726451853328
+    }
+  ],
+  "unresolved_human_choices": [
+    "funding hurdle",
+    "full-current versus contribution-aware funding",
+    "optional-facility downside preference",
+    "facility flexibility alpha",
+    "sponsor commitment confidence"
+  ],
+  "limitations": [
+    "Dated STRIPS-equivalent fair values use eligible issued Treasury cash flows, $100 team order increments and protected bridge cash. Interest STRIPS identifiers, dealer inventory/executable quotes, investor taxes and actual settlement still require review.",
+    "Jan 2027 curves use empirical daily same-horizon joint changes. Invalid whole vectors are not clipped; their probability mass receives conservative failure/zero-surplus allowance. This is model uncertainty, not knowledge of the future curve.",
+    "Unmatched conservative assets are sellable Jan 2033 Treasury claims; rolling-cash sensitivity uses a one-year short-rate proxy. Neither counts as locked operating coverage.",
+    "Current-vintage historical revisions and unavailable release timestamps prevent a certified point-in-time investable backtest.",
+    "Exact funding bounds quantify finite Monte Carlo noise conditional on each model; they do not establish real-world 99% certainty.",
+    "Bounded latent yield changes, conditional Student-t tails and future return worlds are provisional; transformations and finite-tail conditioning change covariance. Bounds are challenged, never hard-clipped.",
+    "Monthly/quarterly/semiannual and 0/10/25bp execution comparisons share identical paths. The acquisition-price buffer is a separate observed one-day price-risk sensitivity, not executable spread evidence.",
+    "Overlapping historical windows are dependent and reflect other starting curves; failures are reported, not averaged into simulation certainty.",
+    "Facility alpha and sponsor commitments are illustrative, unapproved; post-reserve surplus is not a promised contribution.",
+    "HMM/regime complexity rejected: blocks, PCA tails, sample sensitivity and stresses already challenge the policy without unstable transition estimates.",
+    "A static baseline beat or was within the explicit simplicity tolerance of dynamic policies; dynamic complexity did not earn selection."
+  ]
+}

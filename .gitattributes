@@ -1,0 +1,17 @@
+# Exact-byte provenance must survive a checkout regardless of core.autocrlf.
+# Keep the reviewed Model-1 CRLF files unchanged; all other text uses LF.
+* text=auto eol=lf
+run.py text eol=crlf
+pyproject.toml text eol=crlf
+requirements.lock text eol=crlf
+src/frame/floor.py text eol=crlf
+src/frame/market.py text eol=crlf
+src/frame/optimize.py text eol=crlf
+src/frame/simulation.py text eol=crlf
+tests/test_floor.py text eol=crlf
+tests/test_simulation.py text eol=crlf
+# The contract identifies the freeze record by its reviewed bytes, including EOL.
+MODEL1_FREEZE.json text eol=crlf
+outputs/model1_interface.json text eol=crlf
+outputs/model1_opening_mass_review.json text eol=crlf
+data/*.csv text eol=crlf

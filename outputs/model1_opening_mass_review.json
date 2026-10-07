@@ -1,0 +1,411 @@
+{
+  "purpose": "compare the SAME accepted paths with and without the conservative excluded-state mass; filters unchanged; not a new optimization or production run",
+  "code_sha256": "061f1ccabaeb19c8a80ff29acd1f7d14594236ba3fac9f36dc59b42b61de0d1a",
+  "data_hashes": {
+    "french": "593f4fbef03181bc0b22ff6292f217689dd1fb79355049ca905d95b262040a66",
+    "gsw": "379cae673092e64aea0baa58796b276ebc5c9c7f2c342d66e7b1fe1e52fd0421",
+    "erp": "99e6e026c9a8538455fa0cb18facea3e966a507a55add461e0b791160144ee67",
+    "french_fiz": "fc9e41cc3b66c62fa8f565a01fb4c8c0d7962c777303c46b8ab7102190b98ea2",
+    "treasury_securities": "d8e56e16598d78ad614c6d662b6dacdec7467c7b11020f700c7983adce26cc49"
+  },
+  "paths_per_world": 20000,
+  "seed": 102027,
+  "opening_screen": {
+    "empirical_states": 11592,
+    "accepted_states": 11574,
+    "accepted_fraction": 0.9984472049689441,
+    "excluded_fraction": 0.0015527950310559005,
+    "exclusion_reason_counts_nonexclusive": {
+      "zero_yield_support": 18,
+      "economic_forward_shape": 0,
+      "parametric_forward_support": 18
+    },
+    "treatment": "unchanged whole-vector filters; adversarial failures and zero surplus"
+  },
+  "policies": [
+    {
+      "policy": "static_00",
+      "adversarial_worst_core_cvar10": 140395.064037204,
+      "conditional_worst_core_cvar10": 142874.11081893241
+    },
+    {
+      "policy": "static_01",
+      "adversarial_worst_core_cvar10": 140563.3318358084,
+      "conditional_worst_core_cvar10": 143044.31555139125
+    },
+    {
+      "policy": "static_02",
+      "adversarial_worst_core_cvar10": 140706.72935493712,
+      "conditional_worst_core_cvar10": 143190.08663385533
+    },
+    {
+      "policy": "static_05",
+      "adversarial_worst_core_cvar10": 141000.20921835856,
+      "conditional_worst_core_cvar10": 143486.91712005876
+    },
+    {
+      "policy": "static_10",
+      "adversarial_worst_core_cvar10": 141032.63216634208,
+      "conditional_worst_core_cvar10": 143519.2680816528
+    },
+    {
+      "policy": "static_20",
+      "adversarial_worst_core_cvar10": 139348.78929189962,
+      "conditional_worst_core_cvar10": 141808.6094554315
+    },
+    {
+      "policy": "static_30",
+      "adversarial_worst_core_cvar10": 135671.84171855732,
+      "conditional_worst_core_cvar10": 138078.14955717724
+    },
+    {
+      "policy": "static_40",
+      "adversarial_worst_core_cvar10": 130441.45824141396,
+      "conditional_worst_core_cvar10": 132770.87024276602
+    },
+    {
+      "policy": "static_50",
+      "adversarial_worst_core_cvar10": 124162.8561593769,
+      "conditional_worst_core_cvar10": 126401.06311813182
+    },
+    {
+      "policy": "static_60",
+      "adversarial_worst_core_cvar10": 117228.54863288932,
+      "conditional_worst_core_cvar10": 119367.89828876361
+    },
+    {
+      "policy": "static_70",
+      "adversarial_worst_core_cvar10": 110005.7016499472,
+      "conditional_worst_core_cvar10": 112046.40167199323
+    },
+    {
+      "policy": "static_80",
+      "adversarial_worst_core_cvar10": 102672.35572618681,
+      "conditional_worst_core_cvar10": 104611.2109207116
+    },
+    {
+      "policy": "static_90",
+      "adversarial_worst_core_cvar10": 95362.72163553014,
+      "conditional_worst_core_cvar10": 97196.67230257463
+    },
+    {
+      "policy": "static_100",
+      "adversarial_worst_core_cvar10": 88171.80998127627,
+      "conditional_worst_core_cvar10": 89899.26585819967
+    },
+    {
+      "policy": "frame_000",
+      "adversarial_worst_core_cvar10": 137731.87052477198,
+      "conditional_worst_core_cvar10": 140167.0552151562
+    },
+    {
+      "policy": "frame_001",
+      "adversarial_worst_core_cvar10": 137621.95200050884,
+      "conditional_worst_core_cvar10": 140057.0523595065
+    },
+    {
+      "policy": "frame_002",
+      "adversarial_worst_core_cvar10": 139764.71702655073,
+      "conditional_worst_core_cvar10": 142224.61276822412
+    },
+    {
+      "policy": "frame_003",
+      "adversarial_worst_core_cvar10": 140345.77524326232,
+      "conditional_worst_core_cvar10": 142821.39387281565
+    },
+    {
+      "policy": "frame_004",
+      "adversarial_worst_core_cvar10": 140305.3243777397,
+      "conditional_worst_core_cvar10": 142780.88039521896
+    },
+    {
+      "policy": "frame_005",
+      "adversarial_worst_core_cvar10": 140647.95957417626,
+      "conditional_worst_core_cvar10": 143129.21615005424
+    },
+    {
+      "policy": "frame_006",
+      "adversarial_worst_core_cvar10": 140470.93834723506,
+      "conditional_worst_core_cvar10": 142950.45260850675
+    },
+    {
+      "policy": "frame_008",
+      "adversarial_worst_core_cvar10": 140519.5703546687,
+      "conditional_worst_core_cvar10": 142998.9394429532
+    },
+    {
+      "policy": "frame_011",
+      "adversarial_worst_core_cvar10": 133175.6169359531,
+      "conditional_worst_core_cvar10": 135509.86447585485
+    },
+    {
+      "policy": "frame_012",
+      "adversarial_worst_core_cvar10": 132044.1007100298,
+      "conditional_worst_core_cvar10": 134394.95197390497
+    },
+    {
+      "policy": "frame_013",
+      "adversarial_worst_core_cvar10": 131867.78517274914,
+      "conditional_worst_core_cvar10": 134218.09678230915
+    },
+    {
+      "policy": "frame_018",
+      "adversarial_worst_core_cvar10": 106332.67774546283,
+      "conditional_worst_core_cvar10": 108322.54947310728
+    },
+    {
+      "policy": "frame_019",
+      "adversarial_worst_core_cvar10": 106513.56260295071,
+      "conditional_worst_core_cvar10": 108487.36823571574
+    },
+    {
+      "policy": "frame_024",
+      "adversarial_worst_core_cvar10": 124062.71621993692,
+      "conditional_worst_core_cvar10": 126303.53553093049
+    },
+    {
+      "policy": "frame_025",
+      "adversarial_worst_core_cvar10": 123824.24567863696,
+      "conditional_worst_core_cvar10": 126061.9610157831
+    },
+    {
+      "policy": "frame_027",
+      "adversarial_worst_core_cvar10": 88096.9543662197,
+      "conditional_worst_core_cvar10": 89823.30976930505
+    },
+    {
+      "policy": "frame_028",
+      "adversarial_worst_core_cvar10": 89826.83463773414,
+      "conditional_worst_core_cvar10": 91524.75976086433
+    },
+    {
+      "policy": "frame_030",
+      "adversarial_worst_core_cvar10": 97780.29690661334,
+      "conditional_worst_core_cvar10": 99649.51550383135
+    },
+    {
+      "policy": "frame_031",
+      "adversarial_worst_core_cvar10": 98446.12283492126,
+      "conditional_worst_core_cvar10": 100290.4445797024
+    },
+    {
+      "policy": "frame_033",
+      "adversarial_worst_core_cvar10": 106963.26494091925,
+      "conditional_worst_core_cvar10": 108966.22007203885
+    },
+    {
+      "policy": "frame_034",
+      "adversarial_worst_core_cvar10": 106974.3147757221,
+      "conditional_worst_core_cvar10": 108958.7326047404
+    },
+    {
+      "policy": "bridge_static_00",
+      "adversarial_worst_core_cvar10": 135373.03638812975,
+      "conditional_worst_core_cvar10": 137765.06614144144
+    },
+    {
+      "policy": "bridge_static_01",
+      "adversarial_worst_core_cvar10": 135468.47809480797,
+      "conditional_worst_core_cvar10": 137862.1708125496
+    },
+    {
+      "policy": "bridge_static_02",
+      "adversarial_worst_core_cvar10": 135542.43631237338,
+      "conditional_worst_core_cvar10": 137935.46589998459
+    },
+    {
+      "policy": "bridge_static_05",
+      "adversarial_worst_core_cvar10": 135603.248725153,
+      "conditional_worst_core_cvar10": 137998.67528517754
+    },
+    {
+      "policy": "bridge_static_10",
+      "adversarial_worst_core_cvar10": 135190.9078915072,
+      "conditional_worst_core_cvar10": 137578.52624166998
+    },
+    {
+      "policy": "bridge_static_20",
+      "adversarial_worst_core_cvar10": 132583.6139702194,
+      "conditional_worst_core_cvar10": 134932.64798490345
+    },
+    {
+      "policy": "bridge_static_30",
+      "adversarial_worst_core_cvar10": 128079.57442664039,
+      "conditional_worst_core_cvar10": 130374.77551182569
+    },
+    {
+      "policy": "bridge_static_40",
+      "adversarial_worst_core_cvar10": 122201.7027235109,
+      "conditional_worst_core_cvar10": 124417.07511337275
+    },
+    {
+      "policy": "bridge_static_50",
+      "adversarial_worst_core_cvar10": 115471.30942973972,
+      "conditional_worst_core_cvar10": 117591.6462053675
+    },
+    {
+      "policy": "bridge_static_60",
+      "adversarial_worst_core_cvar10": 108251.77934314228,
+      "conditional_worst_core_cvar10": 110269.36203869978
+    },
+    {
+      "policy": "bridge_static_70",
+      "adversarial_worst_core_cvar10": 100748.22140546258,
+      "conditional_worst_core_cvar10": 102659.45300618201
+    },
+    {
+      "policy": "bridge_static_80",
+      "adversarial_worst_core_cvar10": 93185.76821735241,
+      "conditional_worst_core_cvar10": 94985.7660660805
+    },
+    {
+      "policy": "bridge_static_90",
+      "adversarial_worst_core_cvar10": 85728.18428425536,
+      "conditional_worst_core_cvar10": 87413.9975627431
+    },
+    {
+      "policy": "bridge_static_100",
+      "adversarial_worst_core_cvar10": 78441.40368011048,
+      "conditional_worst_core_cvar10": 80016.42663398689
+    },
+    {
+      "policy": "bridge_frame_018",
+      "adversarial_worst_core_cvar10": 96918.56353401036,
+      "conditional_worst_core_cvar10": 98774.52372198495
+    },
+    {
+      "policy": "bridge_frame_019",
+      "adversarial_worst_core_cvar10": 97508.31518458271,
+      "conditional_worst_core_cvar10": 99335.90358356453
+    },
+    {
+      "policy": "bridge_frame_028",
+      "adversarial_worst_core_cvar10": 81290.05410386216,
+      "conditional_worst_core_cvar10": 82833.34661460278
+    }
+  ],
+  "adversarial_order": [
+    "static_10",
+    "static_05",
+    "static_02",
+    "frame_005",
+    "static_01",
+    "frame_008",
+    "frame_006",
+    "static_00",
+    "frame_003",
+    "frame_004",
+    "frame_002",
+    "static_20",
+    "frame_000",
+    "frame_001",
+    "static_30",
+    "bridge_static_05",
+    "bridge_static_02",
+    "bridge_static_01",
+    "bridge_static_00",
+    "bridge_static_10",
+    "frame_011",
+    "bridge_static_20",
+    "frame_012",
+    "frame_013",
+    "static_40",
+    "bridge_static_30",
+    "static_50",
+    "frame_024",
+    "frame_025",
+    "bridge_static_40",
+    "static_60",
+    "bridge_static_50",
+    "static_70",
+    "bridge_static_60",
+    "frame_034",
+    "frame_033",
+    "frame_019",
+    "frame_018",
+    "static_80",
+    "bridge_static_70",
+    "frame_031",
+    "frame_030",
+    "bridge_frame_019",
+    "bridge_frame_018",
+    "static_90",
+    "bridge_static_80",
+    "frame_028",
+    "static_100",
+    "frame_027",
+    "bridge_static_90",
+    "bridge_frame_028",
+    "bridge_static_100"
+  ],
+  "conditional_order": [
+    "static_10",
+    "static_05",
+    "static_02",
+    "frame_005",
+    "static_01",
+    "frame_008",
+    "frame_006",
+    "static_00",
+    "frame_003",
+    "frame_004",
+    "frame_002",
+    "static_20",
+    "frame_000",
+    "frame_001",
+    "static_30",
+    "bridge_static_05",
+    "bridge_static_02",
+    "bridge_static_01",
+    "bridge_static_00",
+    "bridge_static_10",
+    "frame_011",
+    "bridge_static_20",
+    "frame_012",
+    "frame_013",
+    "static_40",
+    "bridge_static_30",
+    "static_50",
+    "frame_024",
+    "frame_025",
+    "bridge_static_40",
+    "static_60",
+    "bridge_static_50",
+    "static_70",
+    "bridge_static_60",
+    "frame_033",
+    "frame_034",
+    "frame_019",
+    "frame_018",
+    "static_80",
+    "bridge_static_70",
+    "frame_031",
+    "frame_030",
+    "bridge_frame_019",
+    "bridge_frame_018",
+    "static_90",
+    "bridge_static_80",
+    "frame_028",
+    "static_100",
+    "frame_027",
+    "bridge_static_90",
+    "bridge_frame_028",
+    "bridge_static_100"
+  ],
+  "ordering_unchanged": false,
+  "best_point_estimate_unchanged": true,
+  "rank_correlation": 0.9999146247758901,
+  "rank_shifts": [
+    {
+      "policy": "frame_034",
+      "adversarial_rank": 35,
+      "conditional_rank": 36
+    },
+    {
+      "policy": "frame_033",
+      "adversarial_rank": 36,
+      "conditional_rank": 35
+    }
+  ],
+  "interpretation": "18/11,592 opening vectors are excluded (0.1553%): 18 fail zero support and forward support, none fail economic shape. Removing the same conservative zero-surplus mass changes a few near-tie ranks, not the best point estimate or the safety-feasible set. All alternatives remain in the uncertainty-aware frontier; no invalid curve is restored and filters remain unchanged."
+}

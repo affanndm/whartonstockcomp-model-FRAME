@@ -1,11 +1,12 @@
-# FRAME Model 1
+# FRAME: strategic risk and security research
 
 **Protect what Laura must have. Grow what Laura can afford to risk.**
 
 Model 1 tests strategic growth budgets for Laura's nominal operating obligations.
 It selects no stocks and executes no trades. Its efficient frontier exposes the
 optional-facility downside/upside tradeoff; no client risk preference is invented.
-All policies and outputs are experimental and unapproved.
+The research freeze records Model 1's evidence; client policy choices and
+security trades require human approval. Model 2 implements the risk contract.
 
 ## Financial meaning
 
@@ -68,8 +69,11 @@ Payment of $50,000 and removal of that immediate reserve leave surplus unchanged
 | policy.py / simulation.py | Explainable rule and visible financial recursion |
 | data.py / market.py | Immutable sources, joint blocks, stable PCA factors and tails |
 | optimize.py / report.py | Safety constraint, objective views, frontier and evidence |
+| security.py | Filed-by-cutoff SEC accounting, data coverage and QARP decomposition |
+| valuation.py | Relative valuation, reverse equity DCF and human research templates |
+| portfolio.py | Growth-sleeve weights, ETF look-through and hard Model-1 boundaries |
 
-One config.yaml, one run.py, six test files. Python 3.12+:
+One config.yaml, run.py for Model 1, run_security.py for Model 2. Python 3.12+:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -85,8 +89,10 @@ FULL runs record tests, lint, format and a wheel build before economic analysis.
 The private `model1-evidence.zip` includes exact source, raw snapshots, processed
 data, configs, environment, results and file hashes. Provider snapshots remain
 excluded from public Git; redistribution rights are not assumed. After human
-review, `python run.py --freeze-record outputs/<run>` creates one
+review, `python run.py --freeze-record (Resolve-Path outputs/<run>).Path` creates one
 `MODEL1_FREEZE.json`; it approves neither client preferences nor security trades.
+Git attributes preserve the reviewed calculation-file line endings across
+checkouts so exact-byte hashes remain reproducible.
 For an archive replay, extract it and copy `data/` and `requirements.lock` into
 `source/`, beside `run.py`. Install that lock and the `source/` package, then run
 `source/run.py --full` without refreshing data. The archive keeps original
@@ -220,12 +226,27 @@ illustrative and unapproved.
 ## Current economic finding
 
 <!-- MODEL1_RESULT_START -->
-This conclusion is generated from the **2026-10-06 FULL validation**, information cutoff **2026-10-05**, base commit `b5367542fc4e21ec3bceb48879c76b3df0b87810` (dirty=True). Calculation-code SHA256: `13ad442af42116955b329e7b8820228e892b0ca9377824bdff753a4894686e8d`. [Results](outputs/20261006T044128647191Z/results.json) SHA256: `3bc553ac800cd375012d650a9c4259ca2484a608a94adea7bdf1170e66ee6f26`.
+This conclusion is generated from the **2026-10-07 FULL validation**, information cutoff **2026-10-05**, base commit `08149586a73263a6f75fb77297aaaea665def6b3` (dirty=False). Calculation-code SHA256: `061f1ccabaeb19c8a80ff29acd1f7d14594236ba3fac9f36dc59b42b61de0d1a`. [Results](outputs/20261007T004523268689Z/results.json) SHA256: `21ebe158577236646aa8c1e554a222953c6019c4db865fecf4fdaa4a3c5b715f`.
 
-Research verdict: **READY TO FREEZE**. Opening feasibility: **FEASIBLE**. Parametric rate role: **challenger** after the prespecified holdout. The paired intervals and uncertainty-aware frontier are authoritative; an estimated winner is not a unique client optimum. Optional facility preferences remain unapproved.
+Research status: **FORMALLY FROZEN** after verified evidence and the authorized freeze command. Client policy choices remain unapproved. [Freeze record](MODEL1_FREEZE.json). Opening feasibility: **FEASIBLE**. Parametric rate role: **challenger** after the prespecified holdout. The paired intervals and uncertainty-aware frontier are authoritative; an estimated winner is not a unique client optimum. Optional facility preferences remain unapproved.
 
 The conservative objective reference is `static_01`; worst-core CVaR10 **$140,563**, Q10 **$161,506**, central median **$197,719**. Its label is a fraction of surplus/risk capital, never total wealth. See the results for the 0/5/10 paired intervals, all provisional funding hurdles, unresolved dominance, rate mapping/refits, historical failures and sponsor ranges.
 <!-- MODEL1_RESULT_END -->
+
+The clean research freeze retains 52 safety-feasible, uncertainty-aware policy alternatives;
+maximum targets span 0-100% of surplus/risk capital, never total wealth. The 1%
+conservative reference is not a unique client allocation. All three provisional
+funding hurdles (97.5%, 99%, 99.5%) retain the alternatives.
+
+Opening curves: 11,574/11,592 empirical vectors accepted (99.8447%); 18 excluded
+(0.1553%) for zero/forward support, none for the economic-shape screen. Their mass
+stays conservative failure/zero surplus. A same-path review retains the leading
+eight CVaR policies, with one adjacent near-tie swap (rank correlation 0.999915).
+[Opening-mass review](outputs/model1_opening_mass_review.json) reports the scope;
+no filter was weakened.
+
+Evidence bundle SHA256: `914a96d68fa5a3a8b67f72b1b7d7b0683703376d1a41f192e788b2a8bdecc072`.
+
 
 ## Remaining limits
 
@@ -243,3 +264,153 @@ Unbounded rate walks were rejected after -17.08% yields; those rankings were
 invalidated. HMM/regime models, neural policies and macro stacks lack demonstrated
 decision benefit sufficient to justify their estimation risk. No global optimum
 or real-world 99% guarantee is claimed.
+
+
+## Model 2: which investments implement the growth budget?
+
+Model 1 determines **how much risk**; Model 2 researches **which investments**;
+portfolio analysis checks **how they combine**. WInS supplies implementation
+and decision evidence. Realized WInS P/L cannot change the strategic budget.
+The only connection is [the frozen contract](outputs/model1_interface.json),
+verified against [MODEL1_FREEZE.json](MODEL1_FREEZE.json). Model 2 does not import
+Model 1 optimization state. Model-1 calculation sources remain read-only after
+freeze except for genuine defects or new official case facts.
+
+```powershell
+.\.venv\Scripts\python.exe run_security.py --refresh-sec
+.\.venv\Scripts\python.exe run_security.py                 # verified cached replay
+.\.venv\Scripts\python.exe run_security.py --prices C:\trusted\prices.csv
+.\.venv\Scripts\python.exe run_security.py --state C:\trusted\current_state.json
+```
+
+`security` in config.yaml contains provisional research choices. The default
+60-company SEC source-order batch is **not a whole-market screen**. Supply a
+unique `ticker` column in data/research_universe.csv or change the acquisition
+limit deliberately. SEC exchange membership is **NOT WInS-CERTIFIED**. The
+empty data/eligible_securities.csv contract requires ticker, eligible,
+effective_from/effective_to, source, document_sha256, document_path, authority
+(`official_wins`) and published_at. The referenced official document bytes must
+verify. Missing official eligibility prevents execution certification; research
+continues. No execution API exists.
+
+### Sources and accounting availability
+
+The [SEC companyfacts/submissions APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+provide structured filings without an API key. Set SEC_USER_AGENT to an actual
+organization/contact email; an existing local Git contact is the fallback.
+Sequential requests stay at four/second with bounded retries, below the
+[SEC aggregate limit](https://www.sec.gov/about/developer-resources).
+Content-addressed raw bytes, SHA256, source/retrieval dates, CIK, accession,
+filing date, fiscal period, units and transformations remain in data/security.
+Raw provider data and detailed generated evidence remain excluded from public
+Git; the freeze record, small risk contract and opening-mass review are public.
+
+Facts must have been **filed by the information cutoff**, not merely concern
+an earlier fiscal year. Restatements take effect only on their filing date.
+TTM uses four contiguous fiscal quarters or an aligned full year; cumulative
+quarters retain both filing accessions. Conflicts, unsupported tags/units,
+accounting-tag changes without comparable evidence and missing periods remain
+missing. USD US-GAAP operating companies need four annual revenue periods;
+banks/insurers and other specialized cases require a separate framework.
+Current SIC metadata is explicitly not historical sector-vintage evidence.
+The ROIC metric is a pretax end-capital proxy, not tax-adjusted economic ROIC.
+FCF is reported CFO less capex, with reinvestment/dilution requiring research.
+Debt requires total debt or explicit non-overlapping short/long components;
+unreported short borrowing is not zero. Unverified ADR/share-class conversions
+and material corporate actions after the filed share snapshot withhold pricing.
+
+Prices follow one small CSV/parquet or configured Tiingo abstraction. Never
+commit a credential: Tiingo uses TIINGO_API_KEY in the environment and a header.
+Trusted input columns are `ticker,date,close,adjusted_close,currency,available_at,source`;
+optional `volume` enables dollar-volume diagnostics. Raw USD close prices issuer
+shares; adjusted_close must include splits **and cash dividends**. Availability,
+staleness, duplicates and gaps are checked; missing observations are not filled.
+Current-vintage adjustment revisions do not establish historical publication
+vintages. No public-page price fallback is used.
+
+### QARP and research funnel
+
+Provisional weights are Quality 30%, Valuation 25%, Growth 20%, Resilience 15%,
+Momentum 10%. Features cover return on capital, FCF margin/conversion, accruals;
+FCF/earnings/EBIT yields; three-year/recent revenue and operating growth;
+leverage, interest coverage, cash/margin consistency; and benchmark-relative
+12-1 total-return momentum. Financial firms do not receive industrial multiples.
+Fixed directions, 5/95 winsorization and midrank percentiles make scores
+interpretable. At least eight valid same-SIC-sector peers enable sector-relative
+normalization; fallback to the covered global universe is flagged. Missing,
+non-applicable and bad-data measures are separate from real zeros.
+
+Ranking requires 70% weighted feature coverage **and** 50% coverage in every
+group. Available within-group features receive equal weights; coverage and raw,
+normalized and contribution columns expose the redistribution. Ranked names
+feed up to 50 quantitative candidates and 20 human research candidates.
+Prespecified +/-5 percentage-point group perturbations report rank correlation,
+top-20 overlap and instability; no backtest-return tuning occurs. Partial scores
+cannot become an overall rank. A score does not approve a stock.
+
+Relative valuation accompanies **reverse equity DCF**: CFO-minus-capex is a
+cash-flow-to-equity proxy, discounted at cost of equity, with no assumed new
+borrowing. It asks what growth/margin today's equity value requires. Sensitivity
+tables vary discount rate, terminal growth, growth and margin; unbracketed roots
+are disclosed. It does not call an exact price intrinsic-value fact. Every
+finalist gets an unreviewed memo with evidence, market implication, team
+expectation, variant perception, bear case, risks, kill conditions and portfolio
+interaction. Team expectations and conclusions remain empty until researched.
+
+### Portfolio and decision evidence
+
+VTI/VOO/ITOT are a small core comparison set, not approved investments. The
+provisional range is 60-80% ETF core and 20-40% active **within the growth
+sleeve**; 100% core is a risk fallback. Six to ten documented, approved active
+names receive capped equal weights. No uncertain-stock-return optimizer fills
+missing positions. Name 8%, sector/theme 35%, active 40%, ETF overlap 25% and
+look-through HHI 0.12 are provisional policy caps, tested before acceptance.
+Complete dated issuer holdings/expense inputs use data/etf_holdings.csv and
+etf_metadata.csv; rounded/incomplete weights are never silently normalized.
+Holdings older than 45 days and joint prices older than seven days fail explicit
+provisional freshness guards. Configured risk tolerance cannot exceed the frozen
+contract tolerance.
+ETF holdings require an issuer_id (SEC CIK where applicable); active issuer IDs
+come from their SEC mapping. Share classes aggregate to one economic issuer.
+Issuer-sector and active-sector/theme labels must be consistent for that issuer. Current issuer research without certified historical publication dates
+is retained as separate research evidence, excluded from cutoff portfolios.
+
+Joint aligned total returns produce volatility, covariance/correlation, beta,
+drawdown, downside volatility and variance contributions. Frozen absolute risk
+references and same-window benchmark risk both constrain implementation. A
+riskier proposal reduces active exposure or is rejected; Model 1 capacity never
+rises. A daily constant-weight history is a risk proxy, not a trading backtest.
+Optional `--state` needs actual wealth, full_floor_cost, locked_floor, month and
+proposed_growth_dollars (plus optional frozen policy_name). Dollar sizing rejects
+exposure above the frozen policy. Full-current matching is conservative: an
+unverified caller-supplied smaller planning reserve cannot grant extra risk.
+
+Team input data/research_decisions.csv preserves approvals **and rejections**:
+thesis, valuation, role, risks, portfolio effect, weight, kill condition, reviewer,
+evidence, later review and lesson. Approved names need complete research and
+current shortlist membership; no automatic WInS action follows. Historical factor
+validation runs only with certified dated membership, filed-by-cutoff features,
+price availability and complete later outcomes including delistings. Chronological
+IC, quintile/universe/sector comparisons and turnover are diagnostic. Current
+universe backtests and random train/test splits are disallowed. ML is deferred
+until valid PIT history/labels and incremental usefulness exist.
+
+Six outputs live in outputs/security/latest: security_screen.csv,
+research_shortlist.csv, reverse_dcf.json, portfolio_candidates.json,
+model2_results.json and decision_log.csv. Results bind sources, config, code and
+output hashes; prior completed result records are preserved privately. Three
+Trading Note outlines address Treasury protection, core diversification and a
+security/data-quality rejection. These are decision evidence for students,
+not final student-authored competition prose.
+
+The first acquisition loaded SEC facts/submissions for all 60 covered companies;
+44 satisfy the generic operating-company framework. No provider failures were
+recorded. With no trusted security-price history, all automated ranks,
+current-price DCF findings and active shortlists are withheld. Filing-date,
+restatement, scoring, valuation, budget and full synthetic-pipeline checks pass
+in the complete **115-test suite**; synthetic outcomes are engineering evidence.
+The separate issuer research packet also flags ITOT's disclosed technology
+concentration and rounded holdings weights; it does not certify cutoff-date
+availability or silently turn incomplete weights into an accepted portfolio.
+The actionable production-screen dependency is to populate
+**data/security_prices.csv** with trusted adjusted history, including SPY.
