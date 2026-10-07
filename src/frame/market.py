@@ -550,6 +550,7 @@ def generate_worlds(
         raise ValueError("nonfinite return benchmark")
     opening_indices = None
     excluded_probability = 0.0
+    opening_screen = None
     if opening_changes is not None:
         changes = np.asarray(opening_changes, dtype=float)
         if (
@@ -561,17 +562,30 @@ def generate_worlds(
         ):
             raise ValueError("invalid empirical opening-state changes")
         candidates = initial_curve + changes
-        valid = np.all((candidates > yield_bounds[0]) & (candidates < yield_bounds[1]), axis=1)
+        zero_support = np.all((candidates > yield_bounds[0]) & (candidates < yield_bounds[1]), axis=1)
         forward = np.diff(candidates * np.arange(1, 16), axis=1)
-        valid &= np.all((forward >= -0.10) & (forward <= 0.40), axis=1)
+        shape_support = np.all((forward >= -0.10) & (forward <= 0.40), axis=1)
         # Shared starting states must also be in the smooth forward support of
         # the parametric challenger. For the loaded history this adds no further
         # exclusions; any future source change would be reported in the mass.
-        valid &= np.all(
+        forward_support = np.all(
             (forward_rates(candidates) > yield_bounds[0]) & (forward_rates(candidates) < yield_bounds[1]),
             axis=1,
         )
+        valid = zero_support & shape_support & forward_support
         excluded_probability = float(np.mean(~valid))
+        opening_screen = {
+            "empirical_states": len(valid),
+            "accepted_states": int(valid.sum()),
+            "accepted_fraction": float(valid.mean()),
+            "excluded_fraction": excluded_probability,
+            "exclusion_reason_counts_nonexclusive": {
+                "zero_yield_support": int((~zero_support).sum()),
+                "economic_forward_shape": int((~shape_support).sum()),
+                "parametric_forward_support": int((~forward_support).sum()),
+            },
+            "treatment": "unchanged whole-vector filters; adversarial failures and zero surplus",
+        }
         if not valid.any():
             raise ValueError("no empirical starting curve passes the declared economic screen")
         pool = np.flatnonzero(valid)
@@ -595,6 +609,7 @@ def generate_worlds(
         if opening_indices is None
         else sha256(opening_indices.tobytes()).hexdigest(),
         "excluded_opening_probability": excluded_probability,
+        "opening_screen": opening_screen,
         "excluded_state_treatment": "whole vectors excluded without clipping; funding bounds and surplus lower-bound distribution include their mass as adversarial failures/zero capacity",
         "raw_yield_change_pca_decimal_units": pca_diagnostics(np.diff(history, axis=0)),
         "latent_yield_change_pca": pca_diagnostics(observations[:, 1:]),

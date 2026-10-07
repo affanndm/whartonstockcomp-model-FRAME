@@ -23,6 +23,70 @@ from frame.optimize import summarize
 from frame.policy import Policy, desired_growth
 from frame.simulation import Outcome, simulate
 
+# Explicit provenance scope keeps Model 2 independent of frozen calculations.
+MODEL1_MODULES = (
+    "__init__.py",
+    "case.py",
+    "data.py",
+    "floor.py",
+    "market.py",
+    "policy.py",
+    "simulation.py",
+    "optimize.py",
+    "report.py",
+)
+MODEL1_TESTS = (
+    "test_case.py",
+    "test_data.py",
+    "test_floor.py",
+    "test_policy.py",
+    "test_simulation.py",
+    "test_optimize.py",
+    "test_report.py",
+)
+
+
+def validate_evidence(folder: Path, root: Path, *, current_source: bool = True) -> dict:
+    """Verify immutable evidence and current calculation source before release.
+
+    README is updated AFTER bundling. Its pre-publication contents are still
+    hashed in the archive, but are not a calculation input.
+    """
+    results = json.loads((folder / "results.json").read_text("utf-8"))
+    manifest = json.loads((folder / "evidence_manifest.json").read_text("utf-8"))
+    if sha256((folder / "results.json").read_bytes()).hexdigest() != manifest["final_results_sha256"]:
+        raise ValueError("results changed after evidence bundling")
+    if manifest["code_sha256"] != results["code_sha256"]:
+        raise ValueError("evidence calculation hash disagrees with results")
+    with ZipFile(folder / "model1-evidence.zip") as archive:
+        for name, item in manifest["files"].items():
+            if sha256(archive.read(name)).hexdigest() != item["sha256"]:
+                raise ValueError(f"reviewed evidence checksum failure: {name}")
+            if (
+                current_source
+                and name.startswith("source/")
+                and (name.endswith(".py") or name.endswith("pyproject.toml") or name.endswith("AGENTS.md"))
+            ):
+                if sha256((root / name.removeprefix("source/")).read_bytes()).hexdigest() != item["sha256"]:
+                    raise ValueError("current source differs from the reviewed run")
+            if current_source and name == "requirements.lock":
+                if sha256((root / name).read_bytes()).hexdigest() != item["sha256"]:
+                    raise ValueError("current numerical lock differs from the reviewed run")
+            if name.startswith("data/raw/"):
+                cached = root / results["config"]["data"]["cache"] / name.removeprefix("data/")
+                if sha256(cached.read_bytes()).hexdigest() != item["sha256"]:
+                    raise ValueError("current raw data differs from evidence")
+    if (
+        sha256(json.dumps(results["config"], sort_keys=True).encode()).hexdigest()
+        != results["effective_config_hash"]
+    ):
+        raise ValueError("effective configuration hash disagrees")
+    if json.loads((folder / "effective_config.json").read_text("utf-8")) != results["config"]:
+        raise ValueError("effective configuration file disagrees")
+    if json.loads((folder / "environment.json").read_text("utf-8")) != results["environment"]:
+        raise ValueError("environment evidence disagrees")
+    return results
+
 
 def environment_report() -> dict:
     """Exact validated numerical environment, without a provenance framework."""
@@ -121,8 +185,8 @@ def evidence_bundle(folder: Path, root: Path, results: dict) -> tuple[Path, str]
     # Dirty-source fingerprints remain replayable even when Git publication is
     # unavailable: preserve the exact code, tests and readable primary inputs.
     for path in [
-        *(root / "src/frame").glob("*.py"),
-        *(root / "tests").glob("*.py"),
+        *[root / "src/frame" / name for name in MODEL1_MODULES],
+        *[root / "tests" / name for name in MODEL1_TESTS],
         *[root / name for name in ("run.py", "pyproject.toml", "config.yaml", "README.md", "AGENTS.md")],
     ]:
         files["source/" + path.relative_to(root).as_posix()] = path
@@ -164,7 +228,7 @@ def freeze_record(folder: Path, root: Path) -> Path:
     This function does not choose client utility, approve a funding threshold,
     or execute securities. The explicit CLI flag is the review action.
     """
-    results = json.loads((folder / "results.json").read_text("utf-8"))
+    results = validate_evidence(folder, root)
     if results.get("freeze_verdict") != "READY TO FREEZE":
         raise ValueError("cannot record an incomplete or blocked Model-1 freeze")
     bundle = folder / "model1-evidence.zip"
@@ -182,10 +246,18 @@ def freeze_record(folder: Path, root: Path) -> Path:
         if name == "requirements.lock" and sha256((root / name).read_bytes()).hexdigest() != item["sha256"]:
             raise ValueError("current numerical lock differs from the reviewed run")
     record = {
+        "schema_version": 1,
         "freeze_date": datetime.now(UTC).isoformat(),
         "analysis_date": results["run_timestamp"],
         "code_commit": results["git"],
         "code_sha256": results["code_sha256"],
+        "clean_source_commit": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=root, text=True
+        ).strip(),
+        "environment": results["environment"],
+        "results_sha256": manifest["final_results_sha256"],
+        "evidence_directory": folder.relative_to(root).as_posix(),
+        "effective_config_hash": results["effective_config_hash"],
         "evidence_bundle_sha256": sha256(bundle.read_bytes()).hexdigest(),
         "data_hashes": {key: value["sha256"] for key, value in results["data"]["sources"].items()},
         "information_cutoff": results["data"]["information_cutoff"],
@@ -199,6 +271,76 @@ def freeze_record(folder: Path, root: Path) -> Path:
     if target.exists():
         raise ValueError("refuse to overwrite an existing Model-1 freeze record")
     target.write_text(json.dumps(record, indent=2, allow_nan=False) + "\n", "utf-8")
+    export_model1_interface(root, record, results)
+    return target
+
+
+def export_model1_interface(root: Path, freeze: dict, results: dict) -> Path:
+    """Small public contract; security selection never loads optimizer state.
+
+    Parameters are research alternatives, not client approvals. Dollar exposure
+    must also pass the current-wealth/current-Floor boundary.
+    """
+    policies = [row["policy"] for row in freeze["acceptable_policy_set"]]
+    reference = results["selected"]["policy"] if results["selected"] else None
+    return_law = results["training_diagnostics"]["world_return_conventions"]
+    risk = {
+        name: {
+            key: row[key]
+            for key in (
+                "annual_equity_risk_premium",
+                "simulated_annual_log_volatility",
+                "simulated_mean_annual_log_growth",
+                "rate_pass_through",
+            )
+        }
+        for name, row in return_law.items()
+    }
+    monthly = pd.read_csv(root / results["config"]["data"]["cache"] / "processed/monthly.csv")
+    returns = monthly["equity_return"].to_numpy()
+    index = np.r_[1.0, np.cumprod(1 + returns)]
+    interface = {
+        "schema_version": 1,
+        "freeze_identifier": sha256((root / "MODEL1_FREEZE.json").read_bytes()).hexdigest(),
+        "model1_code_commit": freeze["clean_source_commit"],
+        "model1_code_sha256": freeze["code_sha256"],
+        "evidence_bundle_sha256": freeze["evidence_bundle_sha256"],
+        "information_cutoff": freeze["information_cutoff"],
+        "status": "formally frozen research; client policy choices provisional",
+        "surplus_budget": {
+            "unit": "fraction of CURRENT planning risk capital, not total wealth",
+            "reference_policy": reference,
+            "acceptable_policies": policies,
+            "maximum_fraction": max((p["base_growth"] for p in policies), default=0),
+            "client_approved": False,
+            "dollar_boundary": "growth <= x * max(wealth - max(current_required_floor, locked_floor), 0)",
+        },
+        "constraints": [
+            "never sell locked operating claims",
+            "no leverage",
+            "future contributions are not assets",
+            "Model 2 cannot expand Model 1 capacity",
+        ],
+        "growth_risk_reference": {
+            "benchmark": "US broad equity total-return proxy; French Mkt-RF plus RF",
+            "historical_annual_log_volatility": results["forward_return_evidence"][
+                "historical_annual_log_volatility"
+            ],
+            "historical_annual_simple_volatility": float(np.std(returns, ddof=1) * np.sqrt(12)),
+            "historical_max_drawdown": float(np.max(1 - index / np.maximum.accumulate(index))),
+            "equity_rate_joint_correlation": results["training_diagnostics"]["student_t"][
+                "joint_correlation"
+            ],
+            "worlds": risk,
+            "material_risk_tolerance": 0.10,
+            "tolerance_status": "provisional diagnostic; not new risk capacity",
+        },
+        "funding_threshold_alternatives": freeze["funding_sensitivity"],
+        "wins_realized_pl_can_modify_budget": False,
+    }
+    target = root / "outputs/model1_interface.json"
+    target.parent.mkdir(exist_ok=True)
+    target.write_text(json.dumps(interface, indent=2, allow_nan=False) + "\n", "utf-8")
     return target
 
 
@@ -277,6 +419,7 @@ def update_readme_result(root: Path, folder: Path, results: dict) -> None:
     Source documentation never silently carries earlier numerical conclusions
     forward. The immutable results-file hash avoids a ZIP/README hash cycle.
     """
+    validate_evidence(folder, root)
     path = root / "README.md"
     body = path.read_text("utf-8")
     start, end = "<!-- MODEL1_RESULT_START -->", "<!-- MODEL1_RESULT_END -->"

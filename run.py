@@ -52,6 +52,8 @@ from frame.optimize import (
 )
 from frame.policy import Policy
 from frame.report import (
+    MODEL1_MODULES,
+    MODEL1_TESTS,
     environment_report,
     evidence_bundle,
     forward_anchor,
@@ -73,7 +75,7 @@ def load_config(path: Path) -> tuple[dict, str]:
     """Read one research config; reject incompatible counts and hidden defaults."""
     body = path.read_bytes()
     config = yaml.safe_load(body)
-    if not isinstance(config, dict) or set(config) != {
+    if not isinstance(config, dict) or set(config) - {"security"} != {
         "data",
         "simulation",
         "policy",
@@ -132,8 +134,9 @@ def code_hash() -> str:
         ROOT / "pyproject.toml",
         ROOT / "requirements.lock",
         ROOT / "AGENTS.md",
-        *sorted((ROOT / "src/frame").glob("*.py")),
-        *sorted((ROOT / "tests").glob("*.py")),
+        # Model 2 is outside the frozen Model-1 calculation fingerprint.
+        *[ROOT / "src/frame" / name for name in sorted(MODEL1_MODULES)],
+        *[ROOT / "tests" / name for name in sorted(MODEL1_TESTS)],
     ]:
         digest.update(path.relative_to(ROOT).as_posix().encode() + b"\0" + path.read_bytes())
     return digest.hexdigest()
@@ -839,9 +842,10 @@ def main() -> None:
         results.update(research_readiness(results))
         save_report(folder, results, training, validation, distribution, policy)
         if args.full:
-            update_readme_result(ROOT, folder, results)
             bundle, bundle_hash = evidence_bundle(folder, ROOT, results)
             print(f"Private evidence bundle: {bundle}; SHA256 {bundle_hash}", flush=True)
+            # A failed archive must never publish a readiness statement.
+            update_readme_result(ROOT, folder, results)
         print_report(results, folder)
     except (ValueError, FileNotFoundError, KeyError, FloatingPointError, OSError) as error:
         parser.exit(

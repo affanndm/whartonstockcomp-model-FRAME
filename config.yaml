@@ -63,3 +63,40 @@ stresses: # GFC-like drawdown and 2022-like joint pressure, not exact event repl
   rate_shock: 0.025 # +/-250 basis points in continuous zero yields.
   joint_pressure_equity_return: -0.2 # One-year decline coupled with higher yields.
 output: outputs # Generated evidence; previous runs are kept in dated subdirectories.
+
+# MODEL 2: provisional QARP/implementation choices, never strategic case facts.
+security:
+  as_of: '2026-10-05'
+  cache: data/security
+  universe: data/research_universe.csv # SEC exchange mapping is research-only.
+  eligible_universe: data/eligible_securities.csv # Official document provenance required.
+  prices: data/security_prices.csv # Trusted, total-return-adjusted input; never scraped fallback.
+  price_provider: csv # Alternative: tiingo with TIINGO_API_KEY in environment.
+  decisions: data/research_decisions.csv
+  etf_holdings: data/etf_holdings.csv
+  etf_metadata: data/etf_metadata.csv
+  benchmark: SPY # Research comparison, not an approved WInS implementation.
+  research_limit: 60 # Initial data acquisition subset, NOT a whole-market rank.
+  weights: {quality: 0.30, valuation: 0.25, growth: 0.20, resilience: 0.15, momentum: 0.10}
+  minimum_feature_coverage: 0.70
+  minimum_group_coverage: 0.50
+  minimum_sector_peers: 8
+  maximum_fact_age_days: 200
+  maximum_price_age_days: 7
+  minimum_price_observations: 252
+  quantitative_candidates: 50
+  research_shortlist: 20
+  dcf: {years: 10, discount_rates: [0.08, 0.10, 0.12], terminal_growth: [0.02, 0.03], growth_cases: [0.03, 0.08, 0.13]}
+  portfolio:
+    core_tickers: [VTI, VOO, ITOT] # Alternatives for research; official eligibility unverified.
+    core_fractions: [0.60, 0.70, 0.80]
+    maximum_active_fraction: 0.40
+    maximum_name_fraction: 0.08 # Fraction of GROWTH sleeve, with ETF look-through.
+    maximum_sector_fraction: 0.35
+    maximum_theme_fraction: 0.35
+    maximum_overlap_fraction: 0.25
+    minimum_active_names: 6
+    maximum_active_names: 10
+    maximum_hhi: 0.12 # Look-through concentration; not wrapper-ticker HHI.
+    minimum_risk_observations: 252
+    maximum_risk_increase: 0.10
