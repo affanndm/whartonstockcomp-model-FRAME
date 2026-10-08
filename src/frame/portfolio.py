@@ -271,14 +271,19 @@ def portfolio_constraints(
         not len(array)
         or not np.isfinite(array).all()
         or (array < 0).any()
-        or not np.isclose(array.sum(), 1, atol=1e-10)
+        or not np.isclose(array.sum(), 1, rtol=0, atol=1e-10)
     ):
         raise ValueError("portfolio weights must be finite nonnegative and sum to one")
+    # Relative tolerance would admit unallocated/leverage drift despite the
+    # absolute reconciliation limits above. Overlap is a nonnegative share of
+    # the fund, never a credit that can offset a concentration breach.
+    if not np.isfinite(overlap) or not 0 <= overlap <= 1:
+        raise ValueError("ETF overlap must be a finite fraction between zero and one")
     active = 1 - weights[core]
     if (
         not np.isfinite(look.weight).all()
         or (look.weight < 0).any()
-        or not np.isclose(look.weight.sum(), 1, atol=1e-6)
+        or not np.isclose(look.weight.sum(), 1, rtol=0, atol=1e-6)
     ):
         raise ValueError("look-through exposures must reconcile to the whole growth sleeve")
     count = sum(t != core and w > 0 for t, w in weights.items())

@@ -12,13 +12,15 @@ import os
 import re
 import subprocess
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime
 from hashlib import sha256
+from http.cookiejar import CookieJar
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -34,7 +36,7 @@ FLOW_TAGS = {
     "operating_income": ("OperatingIncomeLoss",),
     "net_income": ("NetIncomeLoss", "ProfitLoss"),
     "cfo": ("NetCashProvidedByUsedInOperatingActivities",),
-    "capex": ("PaymentsToAcquirePropertyPlantAndEquipment",),
+    "capex": ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"),
     "gross_profit": ("GrossProfit",),
     "interest": ("InterestExpenseNonOperating", "InterestAndDebtExpense", "InterestExpense"),
 }
@@ -77,6 +79,14 @@ class Fact:
     concept: str
     unit: str
     form: str
+    comparison_group: str | None = None
+    mapping_available_at: date | None = None
+    mapping_accessions: tuple[str, ...] = ()
+
+    @property
+    def comparable_tag(self) -> str:
+        """A verified bridge changes comparison, never the original XBRL concept."""
+        return self.comparison_group or self.concept
 
 
 @dataclass(frozen=True)
@@ -297,7 +307,7 @@ def quarter_series(facts: list[Fact]) -> dict[tuple[date, date], Measure]:
         start = short.end + pd.Timedelta(days=1)
         start = start.date() if isinstance(start, pd.Timestamp) else start
         key = (start, long.end)
-        if long.concept != short.concept or long.unit != short.unit:
+        if long.comparable_tag != short.comparable_tag or long.unit != short.unit:
             result[key] = missing("cumulative facts changed accounting concept/unit", "bad_data")
             continue
         candidate = long.value - short.value
@@ -329,7 +339,7 @@ def ttm(facts: list[Fact], end: date | None = None) -> Measure:
         cursor = key[0] - pd.Timedelta(days=1)
         cursor = cursor.date() if isinstance(cursor, pd.Timestamp) else cursor
     if len(selected) == 4 and 330 <= (end - cursor).days <= 385:
-        if len({f.concept for v in selected for f in v.evidence}) > 1:
+        if len({f.comparable_tag for v in selected for f in v.evidence}) > 1:
             return missing("TTM crosses an unverified accounting-tag change", "bad_data")
         return Measure(
             sum(v.value for v in selected),
@@ -404,17 +414,104 @@ def sector_from_sic(sic: str | int | None) -> tuple[str, bool]:
     return "Specialized/Unknown", False
 
 
+def revenue_facts(payload: dict, as_of: date) -> list[Fact]:
+    """Bridge only two standard revenue aliases with two filed annual reconciliations.
+
+    The comparisons must be positive, identical and from the same accessions.
+    Any overlapping disagreement rejects the bridge. Its availability date is
+    retained on every transformed fact, preventing a later reconciliation from
+    becoming evidence in an earlier historical decision.
+    """
+    tags = FLOW_TAGS["revenue"]
+    result = facts_available(payload, tags, "USD", as_of)
+    first, second = tags[0], "Revenues"
+    a = {(f.start, f.end): f for f in facts_available(payload, (first,), "USD", as_of)}
+    b = {(f.start, f.end): f for f in facts_available(payload, (second,), "USD", as_of)}
+    overlap = [(a[k], b[k]) for k in a.keys() & b.keys()]
+    if any(not np.isclose(x.value, y.value, rtol=1e-8, atol=1) for x, y in overlap):
+        return result
+    proof = [
+        (x, y)
+        for x, y in overlap
+        if x.start
+        and 330 <= (x.end - x.start).days + 1 <= 385
+        and x.value > 0
+        and x.accession == y.accession
+        and x.filed == y.filed
+    ]
+    if len(proof) < 2:
+        return result
+    proof = sorted(proof, key=lambda pair: pair[0].end)[-2:]
+    available = max(f.filed for pair in proof for f in pair)
+    accessions = tuple(sorted({f.accession for pair in proof for f in pair}))
+    return [
+        replace(f, comparison_group=first, mapping_available_at=available, mapping_accessions=accessions)
+        if f.concept in (first, second)
+        else f
+        for f in result
+    ]
+
+
+def accounting_flags(values: dict[str, Measure], metrics: dict[str, Measure]) -> list[str]:
+    """Prespecified research triage warnings; no new factor or automatic investment veto."""
+    flags = []
+
+    def value(key: str) -> float | None:
+        """Read a filed/derived amount without inventing an absent component."""
+        return values.get(key, missing("unavailable")).value
+
+    def metric(key: str) -> float | None:
+        """Research flags leave the prespecified factor ratios unchanged."""
+        return metrics.get(key, missing("unavailable")).value
+
+    if value("equity") is not None and value("equity") < 0:
+        flags.append("negative book equity; capital-return proxy is capital-structure sensitive")
+    if value("operating_income") and value("net_income") is not None:
+        if value("net_income") > 1.05 * value("operating_income") > 0:
+            flags.append("income exceeds operating profit; reconcile non-operating gains and tax effects")
+    if metric("cash_conversion") is not None and metric("cash_conversion") < 0.8:
+        flags.append("CFO below 80% of positive earnings; reconcile accruals and working capital")
+    if value("cfo") and value("cfo") > 0 and value("capex") is not None:
+        if value("capex") / value("cfo") > 0.5:
+            flags.append("capital investment consumes over 50% of CFO; sustainable reinvestment is material")
+        if value("stock_compensation") is not None and value("stock_compensation") / value("cfo") > 0.2:
+            flags.append("stock compensation exceeds 20% of CFO; FCF proxy does not deduct dilution cost")
+    if metric("debt_to_fcf") is not None and metric("debt_to_fcf") > 4:
+        flags.append("gross debt exceeds four times current FCF; refinancing/cycle review required")
+    if value("revenue") and value("revenue") > 0:
+        if value("fcf") is not None and value("fcf") / value("revenue") > 0.4:
+            flags.append(
+                "reported FCF margin exceeds 40%; audit working capital and off-statement reinvestment before extrapolation"
+            )
+        if value("operating_income") is not None and value("operating_income") / value("revenue") > 0.4:
+            flags.append("operating margin exceeds 40%; test competitive durability and normalization")
+    if value("cash_acquisitions") is not None and value("fcf") and value("fcf") > 0:
+        if value("cash_acquisitions") / value("fcf") > 0.3:
+            flags.append(
+                "cash acquisitions exceed 30% of FCF; distinguish organic economics and purchase accounting"
+            )
+    if metric("revenue_growth") is not None and abs(metric("revenue_growth")) > 0.5:
+        flags.append("recent revenue growth exceeds 50% in magnitude; cycle/base/transaction review required")
+    return flags
+
+
 def company_features(
     payload: dict, submissions: dict, as_of: date, settings: dict, market: dict | None = None
 ) -> dict:
     """Industrial-company QARP with a visible facts -> transforms -> ratios ledger."""
     flows = {key: facts_available(payload, tags, "USD", as_of) for key, tags in FLOW_TAGS.items()}
+    flows["revenue"] = revenue_facts(payload, as_of)
     stocks = {
         key: facts_available(payload, tags, "shares" if key == "shares" else "USD", as_of)
         for key, tags in STOCK_TAGS.items()
     }
     end = max((f.end for f in flows["revenue"]), default=as_of)
     values = {key: ttm(facts, end) for key, facts in flows.items()}
+    for key, tag in (
+        ("stock_compensation", "ShareBasedCompensation"),
+        ("cash_acquisitions", "PaymentsToAcquireBusinessesNetOfCashAcquired"),
+    ):
+        values[key] = ttm(facts_available(payload, (tag,), "USD", as_of), end)
     values.update(
         {
             key: point_value(facts, as_of if key == "shares" else end, 200 if key == "shares" else 10)
@@ -477,7 +574,7 @@ def company_features(
         old_dates = sorted({f.end for f in flows[concept] if abs((f.end - previous_end).days) <= 10})
         old = ttm(flows[concept], old_dates[-1]) if old_dates else missing("prior fiscal TTM unavailable")
         growth = ratio(values[concept], old, positive_numerator=True)
-        if len({f.concept for f in growth.evidence}) > 1:
+        if len({f.comparable_tag for f in growth.evidence}) > 1:
             growth = missing("growth crosses unverified accounting-tag change", "bad_data")
         metrics[metric] = (
             Measure(growth.value - 1, "derived", evidence=growth.evidence)
@@ -489,7 +586,13 @@ def company_features(
     annual = annual_series(flows["revenue"])
     latest = max(annual, key=lambda f: f.end) if annual else None
     old = [f for f in annual if latest and abs((latest.end - f.end).days - 1096) <= 15]
-    if latest and old and latest.value > 0 and old[-1].value > 0 and latest.concept == old[-1].concept:
+    if (
+        latest
+        and old
+        and latest.value > 0
+        and old[-1].value > 0
+        and latest.comparable_tag == old[-1].comparable_tag
+    ):
         metrics["revenue_cagr3"] = Measure(
             (latest.value / old[-1].value) ** (365.25 / (latest.end - old[-1].end).days) - 1,
             "derived",
@@ -513,7 +616,7 @@ def company_features(
             "negative annual operating-margin dispersion",
             tuple(margin_evidence),
         )
-        if len(margins) >= 3 and len({f.concept for f in annual[-4:]}) == 1
+        if len(margins) >= 3 and len({f.comparable_tag for f in annual[-4:]}) == 1
         else missing("three annual margins required")
     )
     metrics["fcf_consistency"] = (
@@ -560,14 +663,25 @@ def company_features(
             for group in GROUPS.values()
             for key in group
         }
+    flags.extend(accounting_flags(values, metrics) if operating else [])
+    if any(f.mapping_available_at for f in flows["revenue"]):
+        flags.append(
+            "revenue tags reconciled by two same-filing annual comparisons; bridge evidence retained"
+        )
+    if any(f.concept == "PaymentsToAcquireProductiveAssets" for f in values["capex"].evidence):
+        flags.append("capital investment includes reported software/intangibles, not only PP&E")
     evidence = [f for v in (*values.values(), *metrics.values()) for f in v.evidence]
     return {
         "cik": str(payload["cik"]).zfill(10),
         "company": payload.get("entityName", submissions.get("name")),
         "sector": sector,
+        "sic": str(submissions.get("sic", "")),
+        "industry": submissions.get("sicDescription", "unavailable"),
         "period_end": end.isoformat(),
         "as_of": as_of.isoformat(),
-        "latest_filing_used": max((f.filed.isoformat() for f in evidence), default=None),
+        "latest_filing_used": max(
+            (max(f.filed, f.mapping_available_at or f.filed).isoformat() for f in evidence), default=None
+        ),
         "universe_qualified": operating
         and (as_of - end).days <= settings["maximum_fact_age_days"]
         and len(annual) >= 4
@@ -603,6 +717,10 @@ def read_prices(path: Path, as_of: date) -> tuple[pd.DataFrame, dict]:
         raise ValueError("price input requires " + ",".join(sorted(needed)))
     table["date"] = pd.to_datetime(table.date)
     table["available_at"] = pd.to_datetime(table.available_at, utc=True)
+    if not table.ticker.str.fullmatch(r"[A-Z0-9][A-Z0-9.-]*").all():
+        raise ValueError("price tickers must be explicit uppercase provider-mapped symbols")
+    if table.date.dt.tz is not None or not (table.date == table.date.dt.normalize()).all():
+        raise ValueError("daily price observation dates must be date-only, without intraday timestamps")
     for column in ("close", "adjusted_close"):
         table[column] = pd.to_numeric(table[column], errors="raise").astype(float)
     if "volume" in table:
@@ -619,6 +737,11 @@ def read_prices(path: Path, as_of: date) -> tuple[pd.DataFrame, dict]:
         raise ValueError("price input needs finite positive USD observations")
     if (table.available_at.dt.date < table.date.dt.date).any():
         raise ValueError("price availability precedes its observation")
+    close_times = pd.to_datetime(table.date).dt.tz_localize(ZoneInfo("America/New_York")) + pd.Timedelta(
+        hours=16
+    )
+    if (table.available_at < close_times.dt.tz_convert("UTC")).any():
+        raise ValueError("an intraday observation cannot be labelled an available daily closing price")
     cutoff = pd.Timestamp(as_of) + pd.Timedelta(days=1)
     table = table[(table.date.dt.date <= as_of) & (table.available_at < cutoff.tz_localize("UTC"))]
     return table.sort_values(["ticker", "date"]), {
@@ -626,6 +749,281 @@ def read_prices(path: Path, as_of: date) -> tuple[pd.DataFrame, dict]:
         "sha256": sha256(body).hexdigest(),
         "retrieved_at": datetime.now(UTC).isoformat(),
         "transformation": "USD; raw close + dividend/split adjusted series; no fill",
+    }
+
+
+def price_audit(prices: pd.DataFrame, tickers: list[str], benchmark: str, as_of: date) -> dict:
+    """Audit actual observations against the benchmark; never forward-fill a gap.
+
+    Optional corporate-action columns validate raw/adjusted field semantics.
+    Without them the supplier's declared methodology remains an explicit
+    unverified input assumption. Large adjusted returns are research warnings,
+    rather than an automatic rejection of genuine business news.
+    """
+    if prices.empty:
+        return {"benchmark": benchmark, "securities": {}, "no_forward_fill": True}
+    reference = prices[prices.ticker == benchmark]
+    if not prices.empty and reference.empty:
+        raise ValueError("required benchmark price history unavailable: " + benchmark)
+    window = pd.Timestamp(as_of) - pd.DateOffset(months=13)
+    results = {}
+    for ticker in dict.fromkeys([*tickers, benchmark]):
+        series = prices[prices.ticker == ticker].sort_values("date")
+        blocking, flags, checks = [], [], []
+        if series.empty:
+            blocking.append("price unavailable")
+        else:
+            if (as_of - series.date.iloc[-1].date()).days > 7:
+                blocking.append("closing price stale beyond seven days")
+            recent = series[series.date >= window]
+            dates = reference.loc[
+                (reference.date >= max(window, series.date.iloc[0]))
+                & (reference.date <= series.date.iloc[-1]),
+                "date",
+            ]
+            missing_dates = sorted(set(dates) - set(recent.date))
+            if missing_dates:
+                blocking.append(
+                    f"{len(missing_dates)} benchmark trading dates missing in the momentum window"
+                )
+            if (series.adjusted_close.pct_change(fill_method=None).abs() > 0.4).any():
+                flags.append("adjusted daily move exceeds 40%; reconcile news, corporate action and source")
+            if len(series) < 4 * 252:
+                flags.append(
+                    "less than four years of current-security trading; verify carve-out financial history and standalone comparability"
+                )
+            if (series.date.diff().dt.days > 15).any():
+                flags.append(
+                    "long historical trading gap; reconcile ticker lineage before any return calculation across it"
+                )
+            if {"split_factor", "dividend"}.issubset(series):
+                split = pd.to_numeric(series.split_factor, errors="coerce")
+                dividend = pd.to_numeric(series.dividend, errors="coerce")
+                if (
+                    not np.isfinite(split).all()
+                    or (split <= 0).any()
+                    or not np.isfinite(dividend).all()
+                    or (dividend < 0).any()
+                ):
+                    blocking.append("invalid split/dividend metadata")
+                else:
+                    prior = series.close.shift(1)
+                    ratio = series.adjusted_close / series.close
+                    denominator = 1 - dividend * split / prior
+                    expected = split / denominator
+                    actual = ratio / ratio.shift(1)
+                    if (denominator.iloc[1:] <= 0).any() or (
+                        abs(actual / expected - 1).iloc[1:] > 0.0005
+                    ).any():
+                        blocking.append(
+                            "raw/adjusted fields fail split-dividend reconciliation; swapped fields or missing action possible"
+                        )
+                    checks = [
+                        {
+                            "date": str(row.date.date()),
+                            "split_factor": float(row.split_factor),
+                            "dividend": float(row.dividend),
+                        }
+                        for row in series[(split != 1) | (dividend != 0)].itertuples()
+                    ]
+            else:
+                flags.append(
+                    "corporate-action event metadata not supplied; adjustment methodology not independently reconciled"
+                )
+            results[ticker] = {
+                "observations": len(series),
+                "date_coverage": [str(series.date.iloc[0].date()), str(series.date.iloc[-1].date())],
+                "source_identifiers": sorted(series.source.unique()),
+                "missing_benchmark_dates": [str(d.date()) for d in missing_dates],
+                "corporate_action_checks": checks,
+                "blocking_issues": blocking,
+                "research_flags": flags,
+            }
+        if ticker not in results:
+            results[ticker] = {"observations": 0, "blocking_issues": blocking, "research_flags": flags}
+    return {"benchmark": benchmark, "securities": results, "no_forward_fill": True}
+
+
+def kibot_daily(body: bytes) -> pd.DataFrame:
+    """Parse the documented SIX-column daily format, rejecting text errors/HTML.
+
+    The same shape describes two different products. Callers must explicitly
+    request unadjusted=1 for valuation and unadjusted=0 for total-return risk.
+    Volume comes from the raw product because adjusted volume is rescaled.
+    """
+    table = pd.read_csv(io.BytesIO(body), header=None)
+    if table.empty or table.shape[1] != 6:
+        raise ValueError("Kibot response is not six-column daily market data")
+    table.columns = ["date", "open", "high", "low", "close", "volume"]
+    table["date"] = pd.to_datetime(table.date, format="%m/%d/%Y", errors="raise")
+    for column in table.columns[1:]:
+        table[column] = pd.to_numeric(table[column], errors="raise")
+    if table.date.duplicated().any() or not np.isfinite(table.iloc[:, 1:]).all().all():
+        raise ValueError("duplicate or nonfinite Kibot daily observations")
+    if (table[["open", "high", "low", "close"]] <= 0).any().any() or (table.volume < 0).any():
+        raise ValueError("impossible Kibot price or volume")
+    if (
+        (table.high < table[["open", "close", "low"]].max(axis=1))
+        | (table.low > table[["open", "close", "high"]].min(axis=1))
+    ).any():
+        raise ValueError("Kibot OHLC bounds do not reconcile")
+    return table.sort_values("date")
+
+
+def kibot_prices(root: Path, tickers: list[str], as_of: date, start: str = "2015-01-01") -> pd.DataFrame:
+    """One-off evaluation using the vendor's explicitly published guest account.
+
+    This is not a licensed ongoing production service. Guest corporate-action
+    metadata is unavailable, so independent known-event checks remain required.
+    Whole raw/adjusted histories are downloaded together; no tail stitching or
+    filling. Public guest credentials never represent a private account secret.
+    """
+    opener = build_opener(HTTPCookieProcessor(CookieJar()))
+    with opener.open("https://api.kibot.com/?action=login&user=guest&password=guest", timeout=40) as response:
+        login = response.read()
+        # Sessions are IP-bound. Reusing our guest session is harmless; never
+        # inherit an unrelated authenticated account on a shared network.
+        if not (
+            login.startswith(b"200 OK")
+            or (login.startswith(b"407 Already logged in") and b"as 'guest'" in login)
+        ):
+            raise ValueError("Kibot public evaluation login failed")
+    frames = []
+    # Exclude today's potentially unfinished session regardless of as-of date.
+    last_session = min(as_of, datetime.now(ZoneInfo("America/New_York")).date() - pd.Timedelta(days=1))
+    for ticker in dict.fromkeys(tickers):
+        if not re.fullmatch(r"[A-Z0-9][A-Z0-9.-]*", ticker):
+            raise ValueError("invalid Kibot ticker")
+        symbol = {"BRK-B": "BRK.B", "BRK-A": "BRK.A"}.get(ticker, ticker)
+        tables, records = [], []
+        for mode in (1, 0):
+            params = {
+                "action": "history",
+                "symbol": symbol,
+                "interval": "daily",
+                "startdate": date.fromisoformat(start).strftime("%m/%d/%Y"),
+                "enddate": last_session.strftime("%m/%d/%Y"),
+                "unadjusted": mode,
+            }
+            url = "https://api.kibot.com/?" + urlencode(params)
+            manifest = (
+                json.loads((root / "manifest.json").read_text())
+                if (root / "manifest.json").exists()
+                else {"sources": {}}
+            )
+            key = f"kibot_{ticker}_{'raw' if mode else 'adjusted'}"
+            previous = manifest["sources"].get(key)
+            if previous and previous["source"] == url:
+                path = (root / previous["file"]).resolve()
+                if not path.is_relative_to((root / "raw").resolve()):
+                    raise ValueError("Kibot cache path escapes immutable raw directory")
+                body = path.read_bytes()
+                if sha256(body).hexdigest() != previous["sha256"]:
+                    raise ValueError("Kibot cached source checksum mismatch")
+            else:
+                with opener.open(url, timeout=40) as response:
+                    body = response.read()
+            table = kibot_daily(body)
+            record = (
+                previous
+                if previous and previous["source"] == url
+                else snapshot(
+                    root,
+                    f"kibot_{ticker}_{'raw' if mode else 'adjusted'}",
+                    body,
+                    url,
+                    {
+                        "format": "CSV without header",
+                        "provider_symbol": symbol,
+                        "currency": "USD",
+                        "price_basis": "raw last regular-session trade"
+                        if mode
+                        else "split AND cash-dividend adjusted last regular-session trade",
+                        "access_basis": "published guest API; one-off evaluation only",
+                        "date_coverage": [str(table.date.min().date()), str(table.date.max().date())],
+                    },
+                )
+            )
+            tables.append(table)
+            records.append(record)
+            time.sleep(0.10)  # Sequential, far below the vendor's documented limits.
+        raw, adjusted = tables
+        # Some vendor adjusted histories include predecessor tracking stock
+        # before the current raw security exists (observed for DELL). Remove
+        # ONLY leading unsupported history, recording it; gaps inside the
+        # overlapping support remain a hard error. Never fill or splice prices.
+        first = max(raw.date.min(), adjusted.date.min())
+        if ticker == "SNDK":
+            # Nasdaq ECA2025-38 identifies a NEW SNDK regular-way security on
+            # 2025-02-24. The vendor also returns the old pre-2016 namesake and
+            # SNDKV when-issued bars. Neither belongs to this price contract.
+            first = max(first, pd.Timestamp("2025-02-24"))
+        excluded = sum(int((table.date < first).sum()) for table in tables)
+        raw = raw[raw.date >= first].reset_index(drop=True)
+        adjusted = adjusted[adjusted.date >= first].reset_index(drop=True)
+        if not raw.date.equals(adjusted.date):
+            raise ValueError("Kibot raw/adjusted dates differ for " + ticker)
+        frame = raw[["date", "close", "volume"]].copy()
+        frame["adjusted_close"] = adjusted.close.to_numpy()
+        frame["date"] = frame.date.dt.strftime("%Y-%m-%d")
+        frame["available_at"] = max(r["retrieved_at"] for r in records)
+        if excluded:
+            snapshot(
+                root,
+                "kibot_mapping_" + ticker,
+                json.dumps(
+                    {
+                        "ticker": ticker,
+                        "earliest_joint_observation": str(first.date()),
+                        "excluded_leading_unpaired_rows": excluded,
+                        "reason": "new SNDK regular-way security; old ticker and when-issued bars excluded"
+                        if ticker == "SNDK"
+                        else "no raw current-security observation; predecessor history not used",
+                        "security_lineage_source": "https://classic.nasdaqtrader.com/TraderNews.aspx?id=ECA2025-38"
+                        if ticker == "SNDK"
+                        else "raw vendor current-security start boundary",
+                        "raw_sha256": records[0]["sha256"],
+                        "adjusted_sha256": records[1]["sha256"],
+                    }
+                ).encode(),
+                "audited vendor support intersection; no fill",
+            )
+        frames.append(
+            frame.assign(
+                ticker=ticker,
+                currency="USD",
+                source="Kibot daily API; last regular-session trade; guest evaluation",
+            )
+        )
+        print(f"Price evaluation {ticker}: {len(frame)} sessions; raw + fully adjusted", flush=True)
+    return pd.concat(frames, ignore_index=True)
+
+
+def known_price_event(
+    prices: pd.DataFrame, ticker: str, event_date: str, split: float = 1.0, dividend: float = 0.0
+) -> dict:
+    """Independent event spot-check; unspecified events are never assumed absent.
+
+    Dividends are dollars per post-split share on the ex-date. Cent-rounded
+    historical prices need a 0.1% ratio tolerance, not machine precision.
+    """
+    series = prices[prices.ticker == ticker].sort_values("date").set_index("date")
+    day = pd.Timestamp(event_date)
+    if day not in series.index or not (series.index < day).any():
+        raise ValueError("known event has no adjacent observed prices")
+    before = series.loc[series.index < day].iloc[-1]
+    after = series.loc[day]
+    expected = split / (1 - dividend * split / before.close)
+    actual = (after.adjusted_close / after.close) / (before.adjusted_close / before.close)
+    error = float(actual / expected - 1)
+    return {
+        "ticker": ticker,
+        "date": event_date,
+        "split_factor": split,
+        "cash_dividend": dividend,
+        "relative_ratio_error": error,
+        "passed": abs(error) <= 0.001,
+        "coverage": "spot-check only; not a complete corporate-action audit",
     }
 
 
@@ -649,7 +1047,10 @@ def tiingo_prices(root: Path, tickers: list[str], as_of: date, start: str = "201
             raise ValueError("Tiingo adjusted-price schema changed")
         frame = frame.rename(columns={"adjClose": "adjusted_close"})
         frame["date"] = pd.to_datetime(frame.date, utc=True).dt.date
-        frame["available_at"] = frame.date.astype(str) + "T23:59:59Z"
+        # A current-vintage download is not proof that those adjusted bytes
+        # existed on each historical trading date. Preserve actual availability.
+        frame["available_at"] = datetime.now(UTC).isoformat()
+        frame = frame.rename(columns={"divCash": "dividend", "splitFactor": "split_factor"})
         frames.append(frame.assign(ticker=ticker, currency="USD", source="Tiingo end-of-day API"))
     return pd.concat(frames, ignore_index=True)
 
@@ -727,7 +1128,7 @@ def validate_weights(weights: dict) -> None:
         set(weights) != set(GROUPS)
         or not np.isfinite(list(weights.values())).all()
         or any(v < 0 for v in weights.values())
-        or not np.isclose(sum(weights.values()), 1)
+        or not np.isclose(sum(weights.values()), 1, rtol=0, atol=1e-12)
     ):
         raise ValueError("five finite nonnegative QARP weights must sum to one")
 
@@ -769,6 +1170,8 @@ def score_companies(companies: list[dict], settings: dict, weights: dict | None 
                 "company",
                 "cik",
                 "sector",
+                "industry",
+                "sic",
                 "as_of",
                 "period_end",
                 "latest_filing_used",
@@ -816,9 +1219,11 @@ def score_companies(companies: list[dict], settings: dict, weights: dict | None 
         table[group + "_contribution"] = table[group + "_score"] * weights[group]
     coverages = [table[g + "_coverage"] * weights[g] for g in GROUPS]
     table["data_coverage"] = sum(coverages)
-    sufficient = eligible & (table.data_coverage >= settings["minimum_feature_coverage"])
+    # A mathematical 70% can be stored as 0.6999999999999999. Numerical
+    # tolerance must not turn an exactly compliant company into a data veto.
+    sufficient = eligible & (table.data_coverage >= settings["minimum_feature_coverage"] - 1e-12)
     sufficient &= pd.concat(
-        [table[g + "_coverage"] >= settings["minimum_group_coverage"] for g in GROUPS], axis=1
+        [table[g + "_coverage"] >= settings["minimum_group_coverage"] - 1e-12 for g in GROUPS], axis=1
     ).all(axis=1)
     table["rank_eligible"] = sufficient
     table["overall_score"] = sum(table[g + "_contribution"] for g in GROUPS).where(sufficient)
@@ -844,6 +1249,8 @@ def weight_robustness(companies: list[dict], settings: dict) -> dict:
                     w[key] *= (1 - w[group]) / (1 - old)
             alternative = score_companies(companies, settings, w).set_index("ticker")
             common = base.overall_score.notna() & alternative.overall_score.notna()
+            base_eligible = set(base.index[base.rank_eligible])
+            alternative_eligible = set(alternative.index[alternative.rank_eligible])
             output[f"{group}{delta:+.2f}"] = {
                 "weights": w,
                 "top20_overlap": len(top & set(alternative.nsmallest(n, "rank").index)) / n,
@@ -851,12 +1258,30 @@ def weight_robustness(companies: list[dict], settings: dict) -> dict:
                     base.loc[common, "rank"].corr(alternative.loc[common, "rank"], method="spearman")
                 ),
                 "top_count": n,
+                "ranked_count": len(alternative_eligible),
+                "common_ranked_count": int(common.sum()),
+                "coverage_gate_removals": sorted(base_eligible - alternative_eligible),
+                "coverage_gate_additions": sorted(alternative_eligible - base_eligible),
+                "top10_overlap": len(
+                    set(base.nsmallest(min(10, n), "rank").index)
+                    & set(alternative.nsmallest(min(10, n), "rank").index)
+                )
+                / min(10, n),
             }
     return {
         "status": "conditional cross-sectional sensitivity, not return evidence",
         "variants": output,
         "fragility_flag": any(
-            v["top20_overlap"] < 0.70 or v["rank_correlation"] < 0.80 for v in output.values()
+            v["top20_overlap"] < 0.70 or v["top10_overlap"] < 0.60 or v["rank_correlation"] < 0.80
+            for v in output.values()
+        ),
+        "coverage_sensitive_names": sorted(
+            set().union(
+                *(
+                    set(v["coverage_gate_removals"]) | set(v["coverage_gate_additions"])
+                    for v in output.values()
+                )
+            )
         ),
     }
 
@@ -873,6 +1298,7 @@ def measure_json(measure: Measure) -> dict:
                 "start": str(f.start) if f.start else None,
                 "end": str(f.end),
                 "filed": str(f.filed),
+                "mapping_available_at": str(f.mapping_available_at) if f.mapping_available_at else None,
             }
             for f in measure.evidence
         ],

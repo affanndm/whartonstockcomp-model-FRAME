@@ -24,7 +24,7 @@ def test_reverse_dcf_reconciles_known_market_expectation():
     result = reverse_dcf(DCFInputs(p.revenue, value, p.fcf_margin), 0.10, 0.03, 0.075)
     assert result["implied_annual_revenue_growth"] == pytest.approx(0.075, abs=1e-9)
     assert abs(result["relative_reconciliation_error"]) < 1e-9
-    assert result["implied_margin_at_team_growth"] == pytest.approx(0.15)
+    assert result["implied_margin_at_illustrative_growth"] == pytest.approx(0.15)
     assert result["team_evidence_based_expectation"] is None
 
 
@@ -42,4 +42,9 @@ def test_sensitivities_preserve_ranges_and_no_root_is_not_clipped():
     )
     assert len(result["scenario_table"]) == 36
     assert result["scenario_equity_value_range"][0] < result["scenario_equity_value_range"][1]
+    assert result["named_cases"]["base_researched_case"] is None
+    assert (
+        result["named_cases"]["conservative"]["equity_value"]
+        < result["named_cases"]["favorable"]["equity_value"]
+    )
     assert reverse_dcf(DCFInputs(1000, 1e20, 0.15), 0.10, 0.03)["status"] == "no root in declared range"

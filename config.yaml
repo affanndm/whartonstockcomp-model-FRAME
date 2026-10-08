@@ -66,7 +66,7 @@ output: outputs # Generated evidence; previous runs are kept in dated subdirecto
 
 # MODEL 2: provisional QARP/implementation choices, never strategic case facts.
 security:
-  as_of: '2026-10-05'
+  as_of: '2026-10-07'
   cache: data/security
   universe: data/research_universe.csv # SEC exchange mapping is research-only.
   eligible_universe: data/eligible_securities.csv # Official document provenance required.

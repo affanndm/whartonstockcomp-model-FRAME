@@ -210,3 +210,25 @@ def test_approved_active_position_requires_human_thesis_and_kill_condition():
         approved_research(pd.DataFrame([row], columns=columns))
     row[6] = "cash generation breaks"
     assert len(approved_research(pd.DataFrame([row], columns=columns))) == 1
+
+
+@pytest.mark.parametrize("target", ["portfolio", "lookthrough"])
+def test_reconciliation_cannot_use_default_relative_tolerance(target):
+    """A 0.0005% excess fails the stated absolute accounting tolerances."""
+    weights = {"CORE": 1.0}
+    look = lookthrough(weights, "CORE", holdings(), active())
+    if target == "portfolio":
+        weights["CORE"] += 0.000005
+    else:
+        look["weight"] *= 1.000005
+    with pytest.raises(ValueError, match="sum to one|reconcile"):
+        portfolio_constraints(weights, "CORE", look, settings(), 0.0)
+
+
+@pytest.mark.parametrize("overlap", [-0.01, np.nan, np.inf, 1.01])
+def test_invalid_overlap_cannot_certify_concentration(overlap):
+    """Negative overlap must not create diversification credit; NaN is not zero."""
+    weights = {"CORE": 1.0}
+    look = lookthrough(weights, "CORE", holdings(), active())
+    with pytest.raises(ValueError, match="overlap.*finite fraction"):
+        portfolio_constraints(weights, "CORE", look, settings(), overlap)

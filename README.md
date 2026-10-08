@@ -326,7 +326,19 @@ optional `volume` enables dollar-volume diagnostics. Raw USD close prices issuer
 shares; adjusted_close must include splits **and cash dividends**. Availability,
 staleness, duplicates and gaps are checked; missing observations are not filled.
 Current-vintage adjustment revisions do not establish historical publication
-vintages. No public-page price fallback is used.
+vintages. No public-page price fallback is used. The private price contract is
+created automatically when missing; provider observations are never tracked
+in Git. For a one-off real-data evaluation,
+`python run_security.py --evaluate-kibot` uses the vendor's explicitly published
+[guest daily API](https://www.kibot.com/api/api-overview.html). It downloads raw
+and fully split/dividend-adjusted histories together, archives their bytes and
+records ticker mappings, support corrections and retrieval availability.
+Guest access is evaluation-only. Kibot prices are the last regular-session
+transaction rather than official auction closes. Its
+[license](https://www.kibot.com/license.html) limits data and derived information
+to internal use; keep detailed outputs private and arrange appropriate rights
+before ongoing production or competition redistribution. This alternative
+does not require a secret and does not silently replace a configured provider.
 
 ### QARP and research funnel
 
@@ -346,7 +358,8 @@ group. Available within-group features receive equal weights; coverage and raw,
 normalized and contribution columns expose the redistribution. Ranked names
 feed up to 50 quantitative candidates and 20 human research candidates.
 Prespecified +/-5 percentage-point group perturbations report rank correlation,
-top-20 overlap and instability; no backtest-return tuning occurs. Partial scores
+top-20/top-10 overlap and instability; coverage-sensitive membership is reported
+separately from rank correlation. No backtest-return tuning occurs. Partial scores
 cannot become an overall rank. A score does not approve a stock.
 
 Relative valuation accompanies **reverse equity DCF**: CFO-minus-capex is a
@@ -396,22 +409,29 @@ IC, quintile/universe/sector comparisons and turnover are diagnostic. Current
 universe backtests and random train/test splits are disallowed. ML is deferred
 until valid PIT history/labels and incremental usefulness exist.
 
-Six outputs live in outputs/security/latest: security_screen.csv,
-research_shortlist.csv, reverse_dcf.json, portfolio_candidates.json,
-model2_results.json and decision_log.csv. Results bind sources, config, code and
-output hashes; prior completed result records are preserved privately. Three
-Trading Note outlines address Treasury protection, core diversification and a
-security/data-quality rejection. These are decision evidence for students,
-not final student-authored competition prose.
+Private outputs in outputs/security/latest are security_screen.csv,
+research_shortlist.csv, valuation_summary.json, portfolio_candidates.json,
+model2_results.json, decision_log.csv, rejection_log.csv and decision_report.md.
+The decision report contains the top 30, diversified shortlist, prioritized
+company questions, price-implied expectations, dated issuer ETF comparison,
+6/8/10-name risk experiments, vetoes and Trading Note evidence outlines.
+Results bind sources, config, exact code and output hashes; prior completed
+result records and raw inputs remain archived privately. These are evidence
+for human research and student writing, never investment approvals or trades.
 
-The first acquisition loaded SEC facts/submissions for all 60 covered companies;
-44 satisfy the generic operating-company framework. No provider failures were
-recorded. With no trusted security-price history, all automated ranks,
-current-price DCF findings and active shortlists are withheld. Filing-date,
-restatement, scoring, valuation, budget and full synthetic-pipeline checks pass
-in the complete **116-test suite**; synthetic outcomes are engineering evidence.
-The separate issuer research packet also flags ITOT's disclosed technology
-concentration and rounded holdings weights; it does not certify cutoff-date
-availability or silently turn incomplete weights into an accepted portfolio.
-The actionable production-screen dependency is to populate
-**data/security_prices.csv** with trusted adjusted history, including SPY.
+The first real-data evaluation now completes using SEC filings and paired
+Kibot histories, including SPY and VTI/VOO/ITOT. Known split/dividend checks and
+an independent issuer-price comparison accompany the screen. SNDK's reused
+old ticker and when-issued history are excluded; DELL's unsupported predecessor
+history is removed without filling gaps. Verified revenue-tag bridges require
+two identical annual comparisons in the same filings and cannot leak before
+the proof was filed. Quantitative ranks, accounting flags and sensitivity
+findings are available locally; inspect decision_report.md for the current run.
+
+Model 1 remains frozen. Portfolio risk passes do not certify incomplete ETF
+look-through, unreviewed theses, client allocation or WInS eligibility.
+Rank-following and explicitly documented diversified rosters are tested without
+optimizing expected returns. Complete the company research questions, record
+approved/rejected theses with kill conditions, and certify dated ETF exposures
+before any implementation decision. Historical factor backtests and ML remain
+deferred because historical membership and publication vintages are incomplete.

@@ -106,9 +106,9 @@ def reverse_dcf(
         unit_value = equity_dcf(inputs, team_growth, 0.10, discount_rate, terminal_growth) / 0.10
         margin = inputs.equity_value / unit_value
         result.update(
-            provisional_team_growth_scenario=team_growth,
-            implied_margin_at_team_growth=margin,
-            margin_economically_supported=0 < margin < 1,
+            illustrative_growth_scenario=team_growth,
+            implied_margin_at_illustrative_growth=margin,
+            margin_arithmetically_feasible=0 < margin < 1,
         )
     return result
 
@@ -139,6 +139,35 @@ def valuation_sensitivities(inputs: DCFInputs, settings: dict) -> dict:
     return {
         "reverse_expectations": reverse,
         "scenario_table": scenarios,
+        "named_cases": {
+            "conservative": {
+                "growth": min(settings["growth_cases"]),
+                "margin": inputs.fcf_margin * 0.8,
+                "discount_rate": max(settings["discount_rates"]),
+                "terminal_growth": min(settings["terminal_growth"]),
+                "equity_value": equity_dcf(
+                    inputs,
+                    min(settings["growth_cases"]),
+                    inputs.fcf_margin * 0.8,
+                    max(settings["discount_rates"]),
+                    min(settings["terminal_growth"]),
+                ),
+            },
+            "base_researched_case": None,
+            "favorable": {
+                "growth": max(settings["growth_cases"]),
+                "margin": min(inputs.fcf_margin * 1.2, 0.95),
+                "discount_rate": min(settings["discount_rates"]),
+                "terminal_growth": max(settings["terminal_growth"]),
+                "equity_value": equity_dcf(
+                    inputs,
+                    max(settings["growth_cases"]),
+                    min(inputs.fcf_margin * 1.2, 0.95),
+                    min(settings["discount_rates"]),
+                    max(settings["terminal_growth"]),
+                ),
+            },
+        },
         "scenario_equity_value_range": [
             min(r["equity_value"] for r in scenarios),
             max(r["equity_value"] for r in scenarios),

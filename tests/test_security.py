@@ -13,17 +13,23 @@ from frame.security import (
     GROUPS,
     Fact,
     Measure,
+    accounting_flags,
     annual_series,
     cached_json,
     company_features,
     facts_available,
     historical_factor_validation,
+    kibot_daily,
+    kibot_prices,
+    known_price_event,
     market_features,
     normalize,
     official_eligibility,
+    price_audit,
     quarter_series,
     ratio,
     read_prices,
+    revenue_facts,
     score_companies,
     sector_from_sic,
     snapshot,
@@ -258,6 +264,7 @@ def test_weight_changes_are_convex_and_leave_coverage_honest():
     for item in sensitivity["variants"].values():
         assert sum(item["weights"].values()) == pytest.approx(1)
         assert 0 <= item["top20_overlap"] <= 1
+        assert 0 <= item["top10_overlap"] <= 1
     with pytest.raises(ValueError):
         validate_weights({"quality": 1})
 
@@ -574,8 +581,263 @@ def test_complete_security_pipeline_and_core_risk_fallback(tmp_path, monkeypatch
     assert candidates[-1]["position_dollars"] == {"CORE": 7500}
     assert all(not c["execution_authorized"] for c in candidates)
     assert any("rejected implementation" in c["status"] for c in candidates)
-    assert len(result["output_sha256"]) == 5
+    assert len(result["output_sha256"]) == 7
+    report = (out / "security/latest/decision_report.md").read_text()
+    assert "no automated investment conclusions or execution" in report
+    assert result["model2_code_sha256"] in report
     for name, digest in result["output_sha256"].items():
         assert sha256((out / "security/latest" / name).read_bytes()).hexdigest() == digest
-    reverse = json.loads((out / "security/latest/reverse_dcf.json").read_text())
+    reverse = json.loads((out / "security/latest/valuation_summary.json").read_text())
     assert len(reverse["valuations"]) == 10
+
+
+@pytest.mark.parametrize("ticker,gap", [("SNDK", False), ("DELL", False), ("DELL", True)])
+def test_kibot_lineage_support_and_immutable_pair_cache(tmp_path, monkeypatch, ticker, gap):
+    """A reused ticker cannot create a fictitious multi-year investment return."""
+    from io import BytesIO
+    from urllib.parse import parse_qs, urlparse
+
+    import frame.security as module
+
+    raw = b"02/13/2025,10,10,10,10,100\n02/24/2025,11,11,11,11,100\n02/25/2025,12,12,12,12,100\n"
+    adjusted = b"01/02/2015,5,5,5,5,100\n" + raw
+    if gap:
+        adjusted = adjusted.replace(b"02/24/2025,11,11,11,11,100\n", b"")
+    calls = []
+
+    class PublishedGuest:
+        """Serve deterministic public-API bodies; no network or private credential."""
+
+        def open(self, url, timeout):
+            calls.append(url)
+            query = parse_qs(urlparse(url).query)
+            return BytesIO(
+                b"200 OK"
+                if query["action"] == ["login"]
+                else raw
+                if query["unadjusted"] == ["1"]
+                else adjusted
+            )
+
+    monkeypatch.setattr(module, "build_opener", lambda *args: PublishedGuest())
+    monkeypatch.setattr(module.time, "sleep", lambda seconds: None)
+    if gap:
+        with pytest.raises(ValueError, match="dates differ"):
+            kibot_prices(tmp_path, [ticker], date(2026, 10, 7))
+        return
+    first = kibot_prices(tmp_path, [ticker], date(2026, 10, 7))
+    assert first.date.min() == ("2025-02-24" if ticker == "SNDK" else "2025-02-13")
+    assert first.close.equals(first.adjusted_close)
+    second = kibot_prices(tmp_path, [ticker], date(2026, 10, 7))
+    pd.testing.assert_frame_equal(first, second)  # Retrieval availability must not move on a cache read.
+    assert sum("action=history" in call for call in calls) == 2
+    lineage = cached_json(tmp_path, "kibot_mapping_" + ticker)
+    assert lineage["excluded_leading_unpaired_rows"] > 0
+
+
+def test_revenue_bridge_requires_filed_proof_and_keeps_original_tags():
+    """Later alias reconciliation must never repair an earlier historical rank."""
+    old = "RevenueFromContractWithCustomerExcludingAssessedTax"
+    rows = [{**row(90, "2020-02-15"), "start": "2019-01-01", "end": "2019-12-31"}, row(100, "2021-02-15")]
+    quarters = [
+        {**row(25, "2020-05-15"), "start": "2020-01-01", "end": "2020-03-31"},
+        {**row(50, "2020-08-15"), "start": "2020-01-01", "end": "2020-06-30"},
+        {**row(75, "2020-11-15"), "start": "2020-01-01", "end": "2020-09-30"},
+    ]
+    proof = [{**r, "filed": "2021-06-15", "accn": "bridge-proof"} for r in rows]
+    p = {
+        "facts": {
+            "us-gaap": {
+                old: {"units": {"USD": rows + quarters + proof}},
+                "Revenues": {
+                    "units": {
+                        "USD": [dict(r) for r in proof]
+                        + [{**row(35, "2021-05-15"), "start": "2021-01-01", "end": "2021-03-31"}]
+                    }
+                },
+            }
+        }
+    }
+    assert ttm(revenue_facts(p, date(2021, 5, 31))).value is None
+    after = revenue_facts(p, date(2021, 6, 30))
+    assert ttm(after).value == 110
+    assert {f.concept for f in after} == {old, "Revenues"}
+    assert all(f.mapping_available_at == date(2021, 6, 15) for f in after)
+    p["facts"]["us-gaap"]["Revenues"]["units"]["USD"][0]["val"] = 999
+    assert ttm(revenue_facts(p, date(2021, 6, 30))).value is None
+
+
+def test_productive_assets_fallback_is_deducted_and_warnings_do_not_veto():
+    """Broader reported capital investment is cash spent, not missing/zero PP&E."""
+    p = payload([row(100, "2021-02-15")])
+    for tag, val in [
+        ("NetCashProvidedByUsedInOperatingActivities", 50),
+        ("PaymentsToAcquireProductiveAssets", 35),
+    ]:
+        p["facts"]["us-gaap"][tag] = {"units": {"USD": [row(val, "2021-02-15")]}}
+    c = company_features(p, {"sic": 7372}, date(2021, 3, 1), settings())
+    assert c["accounting"]["fcf"].value == 15
+    assert any("software/intangibles" in flag for flag in c["flags"])
+    flags = accounting_flags(
+        {
+            "equity": Measure(-5, "observed"),
+            "cfo": Measure(100, "observed"),
+            "capex": Measure(60, "observed"),
+            "stock_compensation": Measure(25, "observed"),
+        },
+        {},
+    )
+    assert len(flags) == 3
+    assert accounting_flags({}, {}) == []  # Absence is never a warning fabricated from zero.
+
+
+def test_price_events_detect_splits_dividends_and_swapped_fields():
+    """A 2:1 split then a $1 dividend must change A/P, not economic wealth."""
+    prices = pd.DataFrame(
+        [
+            {
+                "ticker": ticker,
+                "date": pd.Timestamp(day),
+                "close": close,
+                "adjusted_close": adjusted,
+                "source": "fixture",
+            }
+            for ticker in ["X", "SPY"]
+            for day, close, adjusted in [
+                ("2021-01-04", 100, 49),
+                ("2021-01-05", 50, 49),
+                ("2021-01-06", 49, 49),
+            ]
+        ]
+    )
+    assert known_price_event(prices, "X", "2021-01-05", split=2)["passed"]
+    assert known_price_event(prices, "X", "2021-01-06", dividend=1)["passed"]
+    swapped = prices.rename(columns={"close": "adjusted_close", "adjusted_close": "close"})
+    assert not known_price_event(swapped, "X", "2021-01-05", split=2)["passed"]
+    with pytest.raises(ValueError, match="benchmark"):
+        price_audit(prices[prices.ticker == "X"], ["X"], "SPY", date(2021, 1, 6))
+    gap = prices[~((prices.ticker == "X") & (prices.date == pd.Timestamp("2021-01-05")))]
+    assert price_audit(gap, ["X"], "SPY", date(2021, 1, 6))["securities"]["X"]["blocking_issues"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"400 Bad Request",
+        b"01/04/2021,100,100,100,-1,10",
+        b"01/04/2021,100,101,99,100,10\n01/04/2021,100,101,99,100,10",
+    ],
+)
+def test_kibot_parser_rejects_error_negative_and_duplicate_rows(body):
+    with pytest.raises(ValueError):
+        kibot_daily(body)
+
+
+def test_price_close_availability_is_after_regular_session(tmp_path):
+    path = tmp_path / "prices.csv"
+    row = {
+        "ticker": "X",
+        "date": "2021-01-04",
+        "close": 100,
+        "adjusted_close": 90,
+        "currency": "USD",
+        "available_at": "2021-01-04T19:00:00Z",
+        "source": "fixture",
+    }
+    pd.DataFrame([row]).to_csv(path, index=False)
+    with pytest.raises(ValueError, match="intraday"):
+        read_prices(path, date(2021, 1, 4))
+    row["available_at"] = "2021-01-04T23:59:59Z"
+    pd.DataFrame([row]).to_csv(path, index=False)
+    assert len(read_prices(path, date(2021, 1, 4))[0]) == 1
+
+
+def test_exact_coverage_boundary_is_not_a_floating_point_veto():
+    """75/67/67/50/100 percent group coverage totals exactly the 70% rule."""
+    panel = companies()
+    for feature in ("roic_proxy", "ebit_to_ev", "revenue_cagr3", "debt_to_fcf", "interest_coverage"):
+        panel[0]["metrics"][feature] = Measure(None, "unavailable")
+    result = score_companies(panel, settings()).set_index("ticker")
+    assert result.loc["0", "data_coverage"] == pytest.approx(0.70)
+    assert result.loc["0", "rank_eligible"]
+    panel[0]["metrics"]["cash_conversion"] = Measure(None, "unavailable")
+    assert not score_companies(panel, settings()).set_index("ticker").loc["0", "rank_eligible"]
+
+
+@pytest.mark.parametrize("kind", ["name_breach", "rounding_only", "sector_breach"])
+def test_observed_concentration_respects_rounding_and_never_certifies(kind):
+    """Known caps may veto; rounding noise and partial coverage cannot approve."""
+    from pathlib import Path
+
+    from run_security import observed_concentration
+
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "config.yaml").read_text())["security"][
+        "portfolio"
+    ]
+    packet = {
+        "holdings_date": "2021-03-01",
+        "holdings_count": 328,
+        "largest_names": [{"Ticker": "MSFT", "weight": 0.0517 if kind == "name_breach" else 0.05004}],
+        "sector_weights": {"Information Technology": 0.3776 if kind == "sector_breach" else 0.1},
+        "sector_position_counts": {"Information Technology": 328},
+        "active_sector_map": {"MSFT": "Information Technology"},
+    }
+    weights = {"ITOT": 1.0} if kind == "sector_breach" else {"ITOT": 0.6, "MSFT": 0.05}
+    result = observed_concentration(weights, "ITOT", {"ITOT": packet}, cfg, date(2021, 3, 1))
+    assert result["certified"] is False
+    if kind == "rounding_only":
+        assert result["issuer_exposure"]["MSFT"] > 0.08
+        assert result["issuer_rounding_lower_bound"]["MSFT"] < 0.08
+        assert not result["vetoes"]
+    else:
+        assert result["vetoes"]
+    stale = observed_concentration(weights, "ITOT", {"ITOT": packet}, cfg, date(2021, 5, 1))
+    assert stale["certified"] is False and not stale["vetoes"]
+    assert stale["status"] == "fresh issuer evidence unavailable"
+
+
+def test_research_portfolio_cannot_hide_overlap_behind_passing_risk(monkeypatch):
+    """A passing covariance diagnostic cannot waive a known issuer-cap breach."""
+    from pathlib import Path
+
+    import run_security as runner
+
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "config.yaml").read_text())["security"]
+    cfg["portfolio"]["core_tickers"] = ["ITOT"]
+    cfg["portfolio"]["core_fractions"] = [0.6]
+    monkeypatch.setattr(runner, "load_interface", lambda *args: {})
+    monkeypatch.setattr(runner, "joint_risk", lambda *args, **kwargs: {})
+    monkeypatch.setattr(runner, "model1_risk_check", lambda *args: {"passed": True})
+    roster = pd.DataFrame({"ticker": ["MSFT", *[f"X{i}" for i in range(7)]]})
+    candidates = runner.research_portfolios(
+        roster,
+        pd.DataFrame({"ticker": ["ITOT"]}),
+        interface_path=Path(__file__),
+        freeze_path=Path(__file__),
+        settings=cfg,
+        as_of=date(2021, 3, 1),
+        issuer_evidence={
+            "ITOT": {"holdings_date": "2021-03-01", "largest_names": [{"Ticker": "MSFT", "weight": 0.0517}]}
+        },
+    )
+    candidate = next(p for p in candidates if p["active_names"] == 8)
+    assert candidate["model1_consistency"]["passed"]
+    assert candidate["observed_concentration"]["vetoes"]
+    assert candidate["status"] == "concentration veto; resize or diversify"
+    assert not candidate["execution_authorized"]
+    assert not candidate["lookthrough_constraints_certified"]
+
+
+def test_sector_rounding_uses_available_sector_count_without_fund_total():
+    """A disclosed sector count suffices; an unused fallback cannot raise KeyError."""
+    from run_security import observed_concentration
+
+    cfg = yaml.safe_load(open("config.yaml"))["security"]["portfolio"]
+    packet = {
+        "holdings_date": "2021-03-01",
+        "sector_weights": {"Information Technology": 0.3776},
+        "sector_position_counts": {"Information Technology": 328},
+    }
+    result = observed_concentration({"ITOT": 1.0}, "ITOT", {"ITOT": packet}, cfg, date(2021, 3, 1))
+    assert result["sector_rounding_lower_bound"]["Information Technology"] == pytest.approx(0.3612)
+    assert result["vetoes"] and result["certified"] is False
