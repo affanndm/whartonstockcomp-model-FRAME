@@ -268,7 +268,7 @@ or real-world 99% guarantee is claimed.
 
 ## Model 2: which investments implement the growth budget?
 
-Model 1 determines **how much risk**; Model 2 researches **which investments**;
+Model 1 determines **how much risk**, whereas Model 2 researches **which investments**;
 portfolio analysis checks **how they combine**. WInS supplies implementation
 and decision evidence. Realized WInS P/L cannot change the strategic budget.
 The only connection is [the frozen contract](outputs/model1_interface.json),
